@@ -28,6 +28,7 @@ Each entry records a choice made after the methods draft (ENSF619F28 manuscript,
 | D18 | A slot counts as complete after its first attempt with a valid reading; up to 2 linked retries | Adopted | §3.6 (optional sentence) |
 | D19 | Phase labels (`smoke` / `feasibility` / `formal` / `synthetic`) and GPU guard | Adopted | none |
 | D20 | Synthetic data only for building the analysis and the Results layout | Adopted | Results (labelling) |
+| D21 | Deployment moves from Colab to a campus-cluster A100 | **Pending** (cluster access) | §1, §3.3, §3.5 |
 
 ---
 
@@ -185,3 +186,17 @@ Its power values range from 170 to 250 W, plus noise. The model is additive by c
 - **Use:** only to build and test the analysis, and to lay out the Results section, which the course template asks to be imagined.
 - **Paper impact:** any number or figure taken from it must be labelled hypothetical, and replaced by formal data before final submission if that data exists.
 - **Design note from the synthetic run:** small input increments of a few mWh sit in the same pairs as Janus, whose run-to-run spread is about ±0.03 Wh. In contexts with image output, the conditional increments for speech and image input may therefore not be resolvable with five blocks. Check this against real variance after feasibility.
+
+### D21. Deployment: campus cluster instead of Colab (PENDING)
+
+No Colab A100 has been available, so collection will run on a University of Calgary computing cluster A100 once access opens. Everything else stays fixed: the code, models and settings are not tied to Colab.
+
+- **Paper impact:**
+  - Replace "Google Colab GPU runtime" in the Introduction and §3.3.
+  - Replace "inside the Colab process" in §3.5.
+  - Name the cluster, the GPU variant (40 or 80 GB, SXM or PCIe) and the job scheduler.
+- **Emissions upgrade:** because the host is in Alberta, the location can be verified. §3.5's "deployment scenario" framing can become an estimate for the actual grid region. Caveat: check whether the campus draws part of its electricity from on-site generation, which would make the provincial grid factor an approximation.
+- **Before the first cluster run:**
+  - Select the NVML device by the UUID of the GPU torch is using, not by index 0. Under a scheduler, `CUDA_VISIBLE_DEVICES` remaps torch's indices but not NVML's, so index 0 could meter another job's GPU. `device_match_torch_nvml` in the manifest would detect this, but it should be prevented.
+  - Request an exclusive (non-shared, non-MIG) GPU, because gross readings include any co-located work.
+  - Compute nodes may have no internet. Pre-download the checkpoints and pass the pinned SHAs, because `_resolve_revision` calls the Hub.
