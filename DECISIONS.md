@@ -2,6 +2,8 @@
 
 Each entry records a choice made after the methods draft (ENSF619F28 manuscript, §3) that the paper must state, revise, or discuss. IDs are referenced from code comments in `mmio/config.py`.
 
+**Paper sync (2026-11-28):** The manuscript's §3.2–§3.5 now reflect D1–D16 as adopted, with the D12 sensitivity sentence left out pending footnote 42. Any later change to an entry needs a matching edit to the paper. Two parts of that text depend on the feasibility run: the 256 visual tokens (D5) and both models resident in bf16 (D10).
+
 **Status key:** **Adopted** = in code and frozen unless revisited. **Pending feasibility** = adopted, but the smoke tests could still overturn it. **Open** = not yet decided.
 
 | ID | Decision | Status | Paper section |
