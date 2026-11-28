@@ -114,12 +114,21 @@ CODECARBON = {
     "tracking_mode": "machine",
 }
 
-# Alberta grid intensity for the deployment scenario. Left unset until a
-# documented source is chosen (see DECISIONS.md, D12). When None, the
-# ab_scenario_gCO2e column is left blank, never filled with a guess.
-AB_INTENSITY_G_PER_KWH = None
-AB_INTENSITY_SOURCE = None
-AB_INTENSITY_YEAR = None
+# Alberta grid consumption intensity for the deployment scenario (D12).
+# ECCC "Emission factors and reference values", v4.0 (2026-09-09), Section 4.2,
+# Table 5.3 (applies to calendar year 2026). Sensitivity: Table 5.1 gives
+# 540 g CO2e/kWh for inventory years 2023-2024.
+AB_INTENSITY_G_PER_KWH = 438
+AB_INTENSITY_SOURCE = (
+    "Environment and Climate Change Canada, Emission factors and reference values, "
+    "Version 4.0 (September 9, 2026), Section 4.2, Table 5.3: electricity consumption "
+    "intensity, g CO2e/kWh electricity consumed; aligned with NIR 1990-2024. "
+    "https://www.canada.ca/en/environment-climate-change/services/climate-change/"
+    "pricing-pollution-how-it-will-work/output-based-pricing-system/"
+    "federal-greenhouse-gas-offset-system/emission-factors-reference-values.html"
+)
+AB_INTENSITY_YEAR = 2026
+AB_INTENSITY_SENSITIVITY_G_PER_KWH = 540  # Table 5.1, 2023-2024 (latest inventory year)
 
 # Seed stage indices for SeedSequence derivation (D14).
 SEED_STAGES = {"qwen": 0, "janus": 1}

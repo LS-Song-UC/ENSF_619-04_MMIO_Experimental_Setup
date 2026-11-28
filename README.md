@@ -159,7 +159,7 @@ Each session writes to `<out>/<session_id>/`:
 - `mean_gpu_W = 3600 * gpu_Wh / elapsed_s`.
 - `nvml_gpu_Wh` is the independent counter cross-check.
 - `cpu_Wh`, `ram_Wh` and `combined_Wh` are CodeCarbon's other components.
-- `ab_scenario_gCO2e` stays blank until the Alberta grid-intensity factor is chosen (DECISIONS.md, D12).
+- `ab_scenario_gCO2e = combined_Wh / 1000 * 438`, using the 2026 Alberta consumption intensity from ECCC (DECISIONS.md, D12).
 
 **Review fields:** `pending` means not yet scored. `not requested` means the output was disabled. A requested output that is missing is recorded as `fail` automatically.
 

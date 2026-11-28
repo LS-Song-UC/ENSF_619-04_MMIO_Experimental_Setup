@@ -214,7 +214,8 @@ class Session:
                            "qwen_audio_out_rate_hz": cfg.QWEN_AUDIO_OUT_RATE},
             "stimulus_manifest": self.stim.manifest,
             "ab_intensity": {"g_per_kWh": cfg.AB_INTENSITY_G_PER_KWH,
-                             "source": cfg.AB_INTENSITY_SOURCE, "year": cfg.AB_INTENSITY_YEAR},
+                             "source": cfg.AB_INTENSITY_SOURCE, "year": cfg.AB_INTENSITY_YEAR,
+                             "sensitivity_g_per_kWh": cfg.AB_INTENSITY_SENSITIVITY_G_PER_KWH},
             "warmup": None,
             "idle_baseline": None,
         }
