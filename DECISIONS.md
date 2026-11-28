@@ -17,7 +17,7 @@ Each entry records a choice made after the methods draft (ENSF619F28 manuscript,
 | D9 | CodeCarbon task API plus an independent NVML counter cross-check | Pending feasibility | §3.5 |
 | D10 | bf16, SDPA attention, both models resident on one GPU | Pending feasibility | §3.3 |
 | D11 | Fixed Qwen voice "Chelsie", talker sampling at library defaults | Adopted | §3.3 |
-| D12 | Alberta grid intensity 438 g CO₂e/kWh (ECCC 2026), 540 as sensitivity | Adopted (PDF citation pending) | §3.5 |
+| D12 | Alberta grid intensity 438 g CO₂e/kWh (ECCC 2026), 540 as sensitivity | Adopted | §3.5 |
 | D13 | Per-session idle baseline, reported as context only | Adopted | §3.5, Results |
 | D14 | Per-stage seeds derived from the block seed | Adopted | §3.4 |
 | D15 | Warm-up runs conditions 16 and 1 once each, unmetered | Adopted | §3.4 |
@@ -114,9 +114,9 @@ The voice is fixed to Qwen's speaker "Chelsie". Talker sampling uses the library
 
 `AB_INTENSITY_G_PER_KWH = 438` g CO₂e/kWh of electricity consumed.
 
-- **Source:** Environment and Climate Change Canada, *Emission factors and reference values*, Version 4.0 (September 9, 2026), §4.2 "Grid electricity consumption", Table 5.3. That table is designated for calendar year 2026, the year of the experiment, and is aligned with the National Inventory Report 1990–2024. It is a *consumption* intensity ("as it is delivered to the consumer"), which matches multiplying consumed energy (`combined_Wh`) by the factor.
+- **Source:** Environment and Climate Change Canada, *Emission factors and reference values*, Version 4.0 (September 9, 2026), §4.2 "Grid electricity consumption", Table 5.3, PDF pp. 16–17 (catalogue En84-294-2026). That table is designated for calendar year 2026, the year of the experiment, and is aligned with the National Inventory Report 1990–2024. It is a *consumption* intensity ("as it is delivered to the consumer"), which matches multiplying consumed energy (`combined_Wh`) by the factor.
 - **Sensitivity:** Table 5.1 gives 540 g CO₂e/kWh for 2023–2024, the latest inventory years. Using it would raise every scenario estimate by about 23%. Report it in one sentence alongside the main figure.
-- **Pending:** cite the PDF edition (publications.gc.ca, catalogue En84-294-2026) with page numbers, and confirm from the table footnotes how the 2026 value was derived and which gases it includes.
+- **Still to check:** the Table 5.3 footnote, for how the 2026 value was derived and which gases "CO₂e" includes. Add the page number for Table 5.1 if the sensitivity value is cited separately.
 - **Paper impact:** In §3.5, set I_AB = 438 g CO₂e/kWh and give the source, the reference year 2026, and the 540 sensitivity value. Keep the label "deployment scenario", because the Colab host's location is not Alberta.
 
 ### D13. Idle baseline

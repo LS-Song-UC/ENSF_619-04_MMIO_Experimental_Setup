@@ -121,8 +121,9 @@ CODECARBON = {
 AB_INTENSITY_G_PER_KWH = 438
 AB_INTENSITY_SOURCE = (
     "Environment and Climate Change Canada, Emission factors and reference values, "
-    "Version 4.0 (September 9, 2026), Section 4.2, Table 5.3: electricity consumption "
-    "intensity, g CO2e/kWh electricity consumed; aligned with NIR 1990-2024. "
+    "Version 4.0 (September 9, 2026), Section 4.2, Table 5.3 (PDF pp. 16-17, "
+    "catalogue En84-294-2026): electricity consumption intensity, g CO2e/kWh "
+    "electricity consumed; aligned with NIR 1990-2024. "
     "https://www.canada.ca/en/environment-climate-change/services/climate-change/"
     "pricing-pollution-how-it-will-work/output-based-pricing-system/"
     "federal-greenhouse-gas-offset-system/emission-factors-reference-values.html"
