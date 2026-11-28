@@ -114,9 +114,11 @@ The voice is fixed to Qwen's speaker "Chelsie". Talker sampling uses the library
 
 `AB_INTENSITY_G_PER_KWH = 438` g CO₂e/kWh of electricity consumed.
 
-- **Source:** Environment and Climate Change Canada, *Emission factors and reference values*, Version 4.0 (September 9, 2026), §4.2 "Grid electricity consumption", Table 5.3, PDF pp. 16–17 (catalogue En84-294-2026). That table is designated for calendar year 2026, the year of the experiment, and is aligned with the National Inventory Report 1990–2024. It is a *consumption* intensity ("as it is delivered to the consumer"), which matches multiplying consumed energy (`combined_Wh`) by the factor.
-- **Sensitivity:** Table 5.1 gives 540 g CO₂e/kWh for 2023–2024, the latest inventory years. Using it would raise every scenario estimate by about 23%. Report it in one sentence alongside the main figure.
-- **Still to check:** the Table 5.3 footnote, for how the 2026 value was derived and which gases "CO₂e" includes. Add the page number for Table 5.1 if the sensitivity value is cited separately.
+- **Source:** Environment and Climate Change Canada, *Emission factors and reference values*, Version 4.0 (September 9, 2026), §4.2 "Grid electricity consumption", Table 5.3, PDF pp. 16–17 (catalogue En84-294-2026). That table is designated for activity in calendar year 2026, the year of the experiment. It is a *consumption* intensity ("as it is delivered to the consumer"), which matches multiplying consumed energy (`combined_Wh`) by the factor.
+- **Provenance:** Footnote 40 cites ECCC (2025), *NIR 1990–2023*, Part 3, Tables A13-2 to A13-14. So 438 is Alberta's measured intensity for inventory year 2023. ECCC applies NIR values to the calendar year after publication (§3.2), so each table's year is when the factor applies, not when the data were collected.
+- **Sensitivity (pending):** The probable candidate is 346 g CO₂e/kWh from Table 5.4, designated for 2027 and probably from NIR 1990–2024, i.e. 2024 data. That would make it the most recent measured year, 21% lower than 438. Confirm with footnote 42 before adopting it. The 540 currently stored (Table 5.1) comes from an older edition and is not the latest data.
+- **Still to check:** footnote 42 (Table 5.4), and which gases "CO₂e" includes.
+- **Paper wording:** "We use Alberta's electricity consumption intensity of 438 g CO₂e/kWh (ECCC 2026, Table 5.3), derived from the 2023 inventory year (NIR 1990–2023)."
 - **Paper impact:** In §3.5, set I_AB = 438 g CO₂e/kWh and give the source, the reference year 2026, and the 540 sensitivity value. Keep the label "deployment scenario", because the Colab host's location is not Alberta.
 
 ### D13. Idle baseline

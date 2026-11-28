@@ -116,20 +116,25 @@ CODECARBON = {
 
 # Alberta grid consumption intensity for the deployment scenario (D12).
 # ECCC "Emission factors and reference values", v4.0 (2026-09-09), Section 4.2,
-# Table 5.3 (applies to calendar year 2026). Sensitivity: Table 5.1 gives
-# 540 g CO2e/kWh for inventory years 2023-2024.
+# Table 5.3, designated for activity in calendar year 2026. Footnote 40: values
+# come from NIR 1990-2023 (ECCC 2025), Part 3, Tables A13-2 to A13-14, i.e.
+# Alberta's 2023 inventory-year intensity. Table years are application years,
+# not data years. The sensitivity value is pending: candidate 346 (Table 5.4,
+# likely NIR 1990-2024 = 2024 data; confirm footnote 42). The 540 currently
+# stored (Table 5.1) comes from an older edition.
 AB_INTENSITY_G_PER_KWH = 438
 AB_INTENSITY_SOURCE = (
     "Environment and Climate Change Canada, Emission factors and reference values, "
     "Version 4.0 (September 9, 2026), Section 4.2, Table 5.3 (PDF pp. 16-17, "
     "catalogue En84-294-2026): electricity consumption intensity, g CO2e/kWh "
-    "electricity consumed; aligned with NIR 1990-2024. "
+    "electricity consumed; values from NIR 1990-2023, Part 3, Tables A13-2 to "
+    "A13-14 (footnote 40). "
     "https://www.canada.ca/en/environment-climate-change/services/climate-change/"
     "pricing-pollution-how-it-will-work/output-based-pricing-system/"
     "federal-greenhouse-gas-offset-system/emission-factors-reference-values.html"
 )
 AB_INTENSITY_YEAR = 2026
-AB_INTENSITY_SENSITIVITY_G_PER_KWH = 540  # Table 5.1, 2023-2024 (latest inventory year)
+AB_INTENSITY_SENSITIVITY_G_PER_KWH = 540  # Table 5.1 (older NIR edition); to change to 346 if footnote 42 confirms
 
 # Seed stage indices for SeedSequence derivation (D14).
 SEED_STAGES = {"qwen": 0, "janus": 1}
