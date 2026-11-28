@@ -2,7 +2,7 @@
 
 Each entry records a choice made after the methods draft (ENSF619F28 manuscript, §3) that the paper must state, revise, or discuss. IDs are referenced from code comments in `mmio/config.py`.
 
-**Paper sync (2026-11-28):** The manuscript's §3.2–§3.5 now reflect D1–D16 as adopted, with the D12 sensitivity sentence left out pending footnote 42. Any later change to an entry needs a matching edit to the paper. Two parts of that text depend on the feasibility run: the 256 visual tokens (D5) and both models resident in bf16 (D10).
+**Paper sync (2026-11-28):** The manuscript's §3.2–§3.5 now reflect D1–D16 (D17–D20 came later; only their optional sentences touch the paper) as adopted, with the D12 sensitivity sentence left out pending footnote 42. Any later change to an entry needs a matching edit to the paper. Two parts of that text depend on the feasibility run: the 256 visual tokens (D5) and both models resident in bf16 (D10).
 
 **Status key:** **Adopted** = in code and frozen unless revisited. **Pending feasibility** = adopted, but the smoke tests could still overturn it. **Open** = not yet decided.
 
@@ -24,6 +24,10 @@ Each entry records a choice made after the methods draft (ENSF619F28 manuscript,
 | D14 | Per-stage seeds derived from the block seed | Adopted | §3.4 |
 | D15 | Warm-up runs conditions 16 and 1 once each, unmetered | Adopted | §3.4 |
 | D16 | Written-answer cap of 64 tokens, truncation flagged | Adopted | §3.3 |
+| D17 | Formal plan: fixed order and generation seeds, written to `plan.json` once | Adopted | §3.4 (optional) |
+| D18 | A slot counts as complete after its first attempt with a valid reading; up to 2 linked retries | Adopted | §3.6 (optional sentence) |
+| D19 | Phase labels (`smoke` / `feasibility` / `formal` / `synthetic`) and GPU guard | Adopted | none |
+| D20 | Synthetic data only for building the analysis and the Results layout | Adopted | Results (labelling) |
 
 ---
 
@@ -141,3 +145,43 @@ After loading, condition 16 and then condition 1 run once each, unmetered, throu
 ### D16. Output limits
 
 The written answer is capped at 64 new tokens. Reaching the cap sets `text_truncated=True`. A truncated answer is still scored and keeps its energy reading.
+
+### D17. Formal plan and seeds
+
+- **Seeds:** `FORMAL_ORDER_SEED = 61901` shuffles the 16 conditions independently within each of the five blocks. `FORMAL_GENERATION_SEED = 61902` draws each block's generation seed, from which the per-stage seeds of D14 are derived. The two random generators are separate, so changing one never changes the other.
+- **Plan file:** the plan is written once to `plan.json`, and every later session resumes from that file.
+- **Pinning:** the first formal session pins the checkpoint SHAs and package versions into the plan.
+- **Refusals:** a later session refuses to continue if the config fingerprint (frozen settings plus stimulus hashes) has changed. It also refuses if package versions differ, unless the change is explicitly accepted, in which case it is recorded.
+- **Paper impact:** optional. The seed values can go in an appendix. §3.4 already says the order uses a separate recorded seed.
+
+### D18. When a slot counts as complete, and retries
+
+- **Completion:** a slot (block × position) is complete once an attempt finishes with `status=ok` and a valid GPU reading, whatever the quality of the output. Incorrect outputs keep their energy, as §3.6 requires.
+- **Retries:** errors, interruptions and telemetry failures are retried up to twice, linked by `retry_of`. A slot that is still incomplete after three attempts is left missing and reported.
+- **Observation:** the observation for a slot is its first valid attempt. All attempts still count in the attempted totals.
+- **Stopping:** the run stops after three consecutive errors.
+- **Paper impact:** optional sentence for §3.6: *"A failed attempt is retried up to twice within its slot; the first attempt with a valid reading is the observation."*
+
+### D19. Phase labels and GPU guard
+
+Every row carries a phase label:
+- `smoke`: a code-path test on any GPU;
+- `feasibility`: A100 checks before collection;
+- `formal`: the 80 planned trials;
+- `synthetic`: invented data for building the analysis.
+
+Feasibility and formal runs refuse to start on any GPU except an A100. The analysis never mixes phases, and watermarks every phase except formal as "NOT RESULTS". There is no paper impact; this is a safeguard against mixing data.
+
+### D20. Synthetic data
+
+`make_synthetic.py` generates data in the real schema from a hand-set energy model. Its stages are:
+- prefill, audio encoding and vision encoding;
+- about 28 ms per written-answer token;
+- about 1.05 s of speech generation per second of audio;
+- about 10.5 s for Janus.
+
+Its power values range from 170 to 250 W, plus noise. The model is additive by construction, so it cannot show interactions.
+
+- **Use:** only to build and test the analysis, and to lay out the Results section, which the course template asks to be imagined.
+- **Paper impact:** any number or figure taken from it must be labelled hypothetical, and replaced by formal data before final submission if that data exists.
+- **Design note from the synthetic run:** small input increments of a few mWh sit in the same pairs as Janus, whose run-to-run spread is about ±0.03 Wh. In contexts with image output, the conditional increments for speech and image input may therefore not be resolvable with five blocks. Check this against real variance after feasibility.

@@ -33,8 +33,14 @@ mmio/conditions.py    condition ID <-> flags, plus a check of the 16-cell design
 mmio/metering.py      CodeCarbon task window and NVML energy-counter cross-check
 mmio/pipeline.py      model session, warm-up, idle baseline, run_request()
 mmio/records.py       trial CSV schema and writers
+mmio/schedule.py      formal block plan, resume state, config fingerprint
+mmio/analysis.py      summaries, paired factor effects, figures, report
 make_stimuli.py       builds and hashes the input audio and image (run on a Mac)
-run_feasibility.py    feasibility runs on Colab
+run_feasibility.py    feasibility (A100) and smoke (any GPU) runs on Colab
+run_formal.py         formal 5 × 16 randomized-block collection, resumable
+analyze.py            tables, figures and report.md from any trials.csv tree
+make_synthetic.py     SYNTHETIC records in the real schema, for building the analysis
+tests/                schedule and analysis tests (no GPU needed)
 stimuli/              canonical input files and stimulus_manifest.json
 ```
 
@@ -131,6 +137,7 @@ The default sequence is as follows. Feasibility trials are recorded with `phase=
 Other options:
 - `--conditions all` exercises every path once.
 - `--conditions 1 1 1 1 1 1 1 1 1 1` repeats condition 1 to check meter resolution.
+- `--phase smoke` runs a code-path test on any GPU, for example an L4 while waiting for an A100. Its rows are labelled `smoke` and are never deployment data. Without this flag, the script refuses to run on a GPU other than an A100.
 
 **What to check:**
 
@@ -142,6 +149,42 @@ Other options:
 | Janus received the same answer | `janus_prompt` contains `text_answer` |
 | Condition 1 resolves | Per-condition summary: non-zero `gpu_Wh`, small CV, `nvml/cc` ratio close to 1 |
 | CPU/RAM provenance | `codecarbon_hardware` in the manifest, to see whether readings are measured or estimated |
+
+## 4. Formal collection
+
+```python
+!python run_formal.py --run-dir /content/drive/MyDrive/mmio_runs/formal --dry-run   # inspect the plan
+!python run_formal.py --run-dir /content/drive/MyDrive/mmio_runs/formal
+```
+
+- **Plan:** the first call writes `plan.json`, with five blocks of the 16 conditions. Each block's order is shuffled independently by a dedicated order seed, and a separate generation seed draws one seed per block. Both seeds are in `mmio/config.py`.
+- **Pinning:** the first session pins the checkpoint SHAs and package versions into the plan.
+- **Resuming:** after a disconnect, rerun the same command. It starts a new session, warms up again, and continues with the first unfinished slot.
+- **Retries:** a slot is finished when one attempt has `status=ok` and a valid GPU reading, whatever the quality of the output. A failed attempt is retried up to twice, linked through `retry_of`.
+- **Stopping:** the run stops after three consecutive errors, which usually means a broken CUDA context. Restart the runtime and rerun the command.
+- **Safety checks:** it refuses to resume if the frozen settings or stimuli changed (config fingerprint) or if package versions drifted. A version change is allowed only with `--accept-software-change`, which is recorded in the plan.
+- **Hardware:** it refuses any GPU other than an A100.
+
+## 5. Analysis
+
+```python
+!python analyze.py /content/drive/MyDrive/mmio_runs/formal          # -> formal/analysis/
+```
+
+**What it writes:**
+- `report.md`;
+- CSVs: per-condition summary, paired differences, factor effects (per block and overall), anchor comparisons (E2−E1, E16−E14) and conditional increments;
+- three figures, each as PNG (for viewing) and PDF (for LaTeX).
+
+It reads every `trials.csv` under the root and never mixes phases. Data from any phase other than formal is watermarked "NOT RESULTS".
+
+**Synthetic data:** `make_synthetic.py` writes 80 invented trials in the real schema (`phase=synthetic`) to `runs/synthetic/`, so the analysis and the Results-section layout can be built before real data exists. Its numbers come from a hand-set model in that script, not from measurements. Every output made from it is labelled as synthetic, and it must never be reported as a result.
+
+**Tests** (local, no GPU):
+```bash
+pip install -r requirements-analysis.txt
+python -m pytest -q tests
+```
 
 ## Outputs
 
@@ -167,7 +210,11 @@ Each session writes to `<out>/<session_id>/`:
 
 - [x] Task, stimuli and scoring key drafted
 - [x] Single-request function and feasibility runner
+- [x] Alberta factor (D12) and formal seeds (D17) frozen
+- [x] Formal randomized-block runner (5 × 16), resumable with linked retries
+- [x] Analysis pipeline, tested on synthetic data
+- [ ] Optional smoke test on an L4 (`--phase smoke`)
 - [ ] Feasibility on the A100 (conditions 16 and 1, then all 16 paths)
-- [ ] Freeze versions, checkpoint SHAs, seeds and the Alberta factor
-- [ ] Formal randomized-block runner (5 × 16)
-- [ ] Scoring pass and analysis (per-condition summaries, paired factor effects)
+- [ ] Freeze package versions and checkpoint SHAs (pinned automatically by the first formal session)
+- [ ] Formal collection
+- [ ] Scoring pass (fill in the verdict columns), then `analyze.py` on formal data

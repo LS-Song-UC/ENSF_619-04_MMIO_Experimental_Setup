@@ -11,7 +11,7 @@ NOT_REQUESTED = "not requested"
 
 TRIAL_FIELDS = [
     # identity
-    "phase", "session_id", "attempt_id", "retry_of", "block", "position",
+    "phase", "session_id", "attempt_id", "retry_of", "block", "position", "group_size",
     "condition_id", "speech_in", "image_in", "speech_out", "image_out",
     "order_seed", "block_seed", "qwen_seed", "janus_seed",
     # completion

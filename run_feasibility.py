@@ -7,7 +7,10 @@ then condition 1 five times (meter resolution on the shortest path).
     python run_feasibility.py --conditions all          # exercise all 16 paths once
     python run_feasibility.py --conditions 16 1 1 1 1 1 --idle-s 10
 
-Every attempt is recorded with phase=feasibility. Nothing here is formal data.
+    python run_feasibility.py --phase smoke --conditions all   # code-path test on an L4
+
+Every attempt is recorded with phase=feasibility (or smoke). Nothing here is formal data.
+Feasibility refuses to run on a GPU other than the target; smoke runs anywhere.
 """
 
 from __future__ import annotations
@@ -43,10 +46,21 @@ def main() -> int:
     ap.add_argument("--idle-s", type=float, default=10.0, help="0 to skip the idle baseline")
     ap.add_argument("--qwen-revision", default="main")
     ap.add_argument("--janus-revision", default="main")
+    ap.add_argument("--phase", choices=["feasibility", "smoke"], default="feasibility",
+                    help="'smoke' labels a code-path test on a non-target GPU (e.g. L4); "
+                         "its readings are never deployment data")
     args = ap.parse_args()
 
     check_design()
     order = parse_conditions(args.conditions)
+
+    import torch
+
+    from mmio import config as cfg
+    gpu = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "no CUDA device"
+    if args.phase == "feasibility" and cfg.FORMAL_GPU_SUBSTRING not in gpu:
+        sys.exit(f"Feasibility runs need the target {cfg.FORMAL_GPU_SUBSTRING}; this runtime has "
+                 f"{gpu}. For a code-path test, rerun with --phase smoke.")
 
     from mmio.pipeline import Session  # heavy imports only after argument checks
 
@@ -72,7 +86,7 @@ def main() -> int:
         hdr = f"{'pos':>3} {'cond':>4} {'status':<11} {'elapsed_s':>9} {'gpu_Wh':>9} {'nvml_Wh':>9} {'mean_W':>7} {'peakGB':>7}  text"
         print(hdr)
         for pos, cid in enumerate(order, start=1):
-            r = s.run_request(cid, phase="feasibility", block=None, position=pos,
+            r = s.run_request(cid, phase=args.phase, block=None, position=pos,
                               block_seed=args.block_seed)
             rows.append(r)
             print(f"{pos:>3} {cid:>4} {r['status']:<11} {fmt(r['elapsed_s'], '.3f'):>9} "

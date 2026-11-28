@@ -1,0 +1,5 @@
+# Analysis and tests (local or Colab; no GPU). Colab already ships these.
+pandas
+numpy
+matplotlib
+pytest

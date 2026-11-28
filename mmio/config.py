@@ -138,3 +138,16 @@ AB_INTENSITY_SENSITIVITY_G_PER_KWH = 540  # Table 5.1 (older NIR edition); to ch
 
 # Seed stage indices for SeedSequence derivation (D14).
 SEED_STAGES = {"qwen": 0, "janus": 1}
+
+# --- Formal schedule (D17, D18) ---------------------------------------------
+
+N_BLOCKS = 5
+FORMAL_ORDER_SEED = 61901  # shuffles the condition order within each block
+FORMAL_GENERATION_SEED = 61902  # draws one generation seed per block
+MAX_RETRIES = 2  # per slot, after the first attempt (so at most 3 attempts)
+MAX_CONSECUTIVE_ERRORS = 3  # stop the session: likely a broken CUDA context
+# Requests per measured window. 1 = one request per observation. If condition 1
+# cannot be resolved, a timed group of identical requests becomes one
+# observation and energy is reported per request as group energy / GROUP_SIZE.
+GROUP_SIZE = 1
+FORMAL_GPU_SUBSTRING = "A100"  # formal and feasibility phases refuse other GPUs

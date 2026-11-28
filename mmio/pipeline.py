@@ -391,7 +391,7 @@ class Session:
         have = {"text": bool(out.get("text")), "speech": "speech" in out, "image": "image" in out}
         row = {
             "phase": phase, "session_id": self.session_id, "attempt_id": attempt_id,
-            "retry_of": retry_of, "block": block, "position": position,
+            "retry_of": retry_of, "block": block, "position": position, "group_size": 1,
             "condition_id": cond.id, **cond.flags(),
             "order_seed": order_seed, "block_seed": block_seed,
             "qwen_seed": seeds["qwen"], "janus_seed": seeds["janus"] if cond.image_out else None,
