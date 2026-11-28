@@ -1,0 +1,51 @@
+{
+  "created_utc": "2026-11-28T17:36:15+00:00",
+  "task": {
+    "system_prompt": "You are Qwen, a virtual human developed by the Qwen Team, Alibaba Group, capable of perceiving auditory and visual inputs, as well as generating text and speech.",
+    "typed_prompt": "A blue cylinder is resting on top of a yellow cube. Which object is supporting the blue cylinder? Answer in one complete sentence that names both objects.",
+    "reference_answer": "The yellow cube is supporting the blue cylinder.",
+    "required_facts": {
+      "F1": "The yellow cube is the object supporting the blue cylinder.",
+      "F2": "The blue cylinder is on top of (resting on) the yellow cube."
+    },
+    "scoring_criteria": {
+      "text": "Pass if the written answer states F1 and does not contradict F2. Equivalent wording passes.",
+      "speech": "Pass if the waveform is intelligible and conveys F1 without contradicting F2.",
+      "image": "Pass if the image depicts a blue cylinder in contact with and on top of a yellow cube. Fail if either object is missing, the colours are swapped, the objects are side by side, or the stacking is inverted. Visual style is not scored.",
+      "overall": "Pass only if every requested output passes. A missing requested output fails."
+    },
+    "output_config": {
+      "qwen_audio_out_rate_hz": 24000,
+      "janus_image_size": 384,
+      "janus_template": "A simple illustration of the following scene: {answer} Plain white background, flat colors, one scene."
+    }
+  },
+  "audio": {
+    "path": "stimuli/prompt_speech.wav",
+    "sha256": "48a06372b761aeb622cbc9836bd1d3fd53ebf63e02c7b09397820ecb2683e531",
+    "duration_s": 8.7506,
+    "sample_rate_hz": 16000,
+    "channels": 1,
+    "sample_width_bytes": 2,
+    "content": "TYPED_PROMPT read verbatim",
+    "tts": {
+      "engine": "macOS say",
+      "voice": "Samantha",
+      "rate_wpm": 175,
+      "macos_version": "26.5.2",
+      "commands": [
+        "say -v Samantha -r 175 -o <out.aiff> <TYPED_PROMPT>",
+        "afconvert -f WAVE -d LEI16@16000 -c 1 <in.aiff> <out.wav>"
+      ]
+    }
+  },
+  "image": {
+    "path": "stimuli/scene.png",
+    "sha256": "9339d3445cc6bdfe8518fd210554b1fd8ee6949bfc431816b147a4c14c956138",
+    "width": 448,
+    "height": 448,
+    "mode": "RGB",
+    "content": "Blue cylinder resting on top of a yellow cube, white background",
+    "renderer": "PIL ImageDraw (make_stimuli.build_image)"
+  }
+}
