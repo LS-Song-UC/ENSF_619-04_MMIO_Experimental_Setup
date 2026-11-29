@@ -54,6 +54,28 @@ def _pkg_version(name: str) -> str | None:
         return None
 
 
+
+def _import_janus():
+    """Import Janus (which also registers it with AutoModel), or explain how to install it."""
+    # attrdict (a Janus dependency) imports ABCs from `collections`, removed in
+    # Python 3.10. Restore the aliases before importing janus; harmless otherwise.
+    for name in ("Mapping", "MutableMapping", "Sequence"):
+        if not hasattr(collections, name):
+            setattr(collections, name, getattr(collections.abc, name))
+    try:
+        from janus.models import VLChatProcessor
+    except ModuleNotFoundError as e:
+        import sys
+        py = sys.executable
+        if (e.name or "").split(".")[0] == "janus":
+            fix = f'{py} -m pip install --no-deps "git+https://github.com/deepseek-ai/Janus.git"'
+        else:  # Janus is present but one of its runtime dependencies is not
+            fix = f"{py} -m pip install -r requirements-colab.txt"
+        raise RuntimeError(f"{e} (interpreter: {py}). Install it with:\n  {fix}\n"
+                           "Use this same python, and drop -q so pip errors are visible.") from e
+    return VLChatProcessor
+
+
 def _janus_vcs() -> dict | None:
     try:
         txt = md.distribution("janus").read_text("direct_url.json")
@@ -128,6 +150,7 @@ class Session:
                janus_revision: str = "main") -> "Session":
         if not torch.cuda.is_available():
             raise RuntimeError("CUDA GPU required (run on the Colab A100 runtime).")
+        VLChatProcessor = _import_janus()  # fail before any download or model load
         session_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(2)
         out_dir = Path(out_root) / session_id
         (out_dir / "artifacts").mkdir(parents=True)
@@ -146,13 +169,6 @@ class Session:
         ).eval()
         qwen_proc = Qwen2_5OmniProcessor.from_pretrained(cfg.QWEN_ID, revision=qwen_sha)
         t_qwen_load = time.perf_counter() - t
-
-        # attrdict (a Janus dependency) imports ABCs from `collections`, removed in
-        # Python 3.10. Restore the aliases before importing janus; harmless otherwise.
-        for name in ("Mapping", "MutableMapping", "Sequence"):
-            if not hasattr(collections, name):
-                setattr(collections, name, getattr(collections.abc, name))
-        from janus.models import VLChatProcessor  # noqa: F401  registers Janus with AutoModel
 
         t = time.perf_counter()
         janus_proc = VLChatProcessor.from_pretrained(cfg.JANUS_ID, revision=janus_sha)
