@@ -113,3 +113,13 @@ def test_full_run_writes_report(tmp_path):
               "conditional_effects.csv", "anchor_comparisons.csv"):
         assert (tmp_path / "out" / f).exists(), f
     assert res["summary"]["n_valid"].tolist() == [5] * 16
+
+
+def test_success_per_wh_counts_failed_responses_energy(tmp_path):
+    df = analysis.load_trials(write_run(tmp_path))
+    one = df["condition_id"] == 1
+    df.loc[one, "verdict_overall"] = ["pass", "pass", "pass", "fail", "fail"]
+    obs = analysis.observations(df)
+    s = analysis.condition_summary(df, obs).set_index("condition_id")["success_per_Wh"]
+    assert s[1] == pytest.approx(3 / obs.loc[obs["condition_id"] == 1, "E_Wh"].sum())
+    assert pd.isna(s[2])  # still pending: not scored, so not reported

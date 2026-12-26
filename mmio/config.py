@@ -29,16 +29,17 @@ SYSTEM_PROMPT = (
 # Identical in every condition. It never refers to attachments, so it can be
 # answered from text alone, and output modality is never requested in words.
 TYPED_PROMPT = (
-    "A blue cylinder is resting on top of a yellow cube. "
-    "Which object is supporting the blue cylinder? "
-    "Answer in one complete sentence that names both objects."
+    "A yellow cube is supporting a blue cylinder. "
+    "Which object is on top of the other? "
+    "Reply with only one complete sentence that names both objects. "
+    "Do not add anything after that sentence."
 )
 
-REFERENCE_ANSWER = "The yellow cube is supporting the blue cylinder."
+REFERENCE_ANSWER = "The blue cylinder is on top of the yellow cube."
 
 REQUIRED_FACTS = {
-    "F1": "The yellow cube is the object supporting the blue cylinder.",
-    "F2": "The blue cylinder is on top of (resting on) the yellow cube.",
+    "F1": "The blue cylinder is on top of (resting on) the yellow cube.",
+    "F2": "The yellow cube is the object supporting the blue cylinder.",
 }
 
 SCORING_CRITERIA = {
@@ -119,9 +120,8 @@ CODECARBON = {
 # Table 5.3, designated for activity in calendar year 2026. Footnote 40: values
 # come from NIR 1990-2023 (ECCC 2025), Part 3, Tables A13-2 to A13-14, i.e.
 # Alberta's 2023 inventory-year intensity. Table years are application years,
-# not data years. The sensitivity value is pending: candidate 346 (Table 5.4,
-# likely NIR 1990-2024 = 2024 data; confirm footnote 42). The 540 currently
-# stored (Table 5.1) comes from an older edition.
+# not data years. The sensitivity value is Table 5.4 (applies to 2027), from
+# NIR 1990-2024 (footnote 42), i.e. Alberta's 2024 inventory-year intensity.
 AB_INTENSITY_G_PER_KWH = 438
 AB_INTENSITY_SOURCE = (
     "Environment and Climate Change Canada, Emission factors and reference values, "
@@ -134,7 +134,7 @@ AB_INTENSITY_SOURCE = (
     "federal-greenhouse-gas-offset-system/emission-factors-reference-values.html"
 )
 AB_INTENSITY_YEAR = 2026
-AB_INTENSITY_SENSITIVITY_G_PER_KWH = 540  # Table 5.1 (older NIR edition); to change to 346 if footnote 42 confirms
+AB_INTENSITY_SENSITIVITY_G_PER_KWH = 346  # Table 5.4, NIR 1990-2024
 
 # Seed stage indices for SeedSequence derivation (D14).
 SEED_STAGES = {"qwen": 0, "janus": 1}
@@ -145,7 +145,7 @@ N_BLOCKS = 5
 FORMAL_ORDER_SEED = 61901  # shuffles the condition order within each block
 FORMAL_GENERATION_SEED = 61902  # draws one generation seed per block
 MAX_RETRIES = 2  # per slot, after the first attempt (so at most 3 attempts)
-MAX_CONSECUTIVE_ERRORS = 3  # stop the session: likely a broken CUDA context
+MAX_CONSECUTIVE_ERRORS = 3  # errors or invalid readings: stop, CUDA or the meter is likely broken
 # Requests per measured window. 1 = one request per observation. If condition 1
 # cannot be resolved, a timed group of identical requests becomes one
 # observation and energy is reported per request as group energy / GROUP_SIZE.

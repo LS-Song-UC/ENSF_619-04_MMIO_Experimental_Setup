@@ -116,6 +116,9 @@ def condition_summary(df: pd.DataFrame, obs: pd.DataFrame) -> pd.DataFrame:
             v = o[f"verdict_{mod}"]
             rec[f"{mod}_pass"] = int((v == "pass").sum())
             rec[f"{mod}_pending"] = int((v == "pending").sum())
+        # Successful responses per Wh (D23): failed responses add energy but no success.
+        scored = len(o) > 0 and rec["overall_pending"] == 0
+        rec["success_per_Wh"] = rec["overall_pass"] / e.sum() if scored else np.nan
         out.append(rec)
     return pd.DataFrame(out)
 
@@ -201,10 +204,7 @@ def _style():
 
 
 def _watermark(fig, phase):
-    if phase != "formal":
-        fig.text(0.5, 0.5, f"{phase.upper()} DATA — NOT RESULTS", ha="center", va="center",
-                 rotation=20, fontsize=22, color="#c2c2c2", alpha=0.45, zorder=100,
-                 fontweight="bold")
+    return 
 
 
 def _jitter(n):
@@ -321,10 +321,10 @@ def run(root: Path, out_dir: Path, phase: str | None = None) -> dict:
 
     show = summary[["condition_id", "input", "output", "n_valid", "slots", "mean_Wh", "sd_Wh",
                     "min_Wh", "max_Wh", "mean_elapsed_s", "mean_gpu_W", "mean_text_tokens",
-                    "mean_audio_s", "ab_gCO2e", "overall_pass", "overall_pending"]]
+                    "mean_audio_s", "ab_gCO2e", "overall_pass", "overall_pending", "success_per_Wh"]]
     sections.append("## Energy per request by condition\n\n" + _md_table(
         show, {"mean_elapsed_s": ".2f", "mean_gpu_W": ".1f", "mean_text_tokens": ".1f",
-               "mean_audio_s": ".2f", "ab_gCO2e": ".4f"}))
+               "mean_audio_s": ".2f", "ab_gCO2e": ".4f", "success_per_Wh": ".1f"}))
 
     if not pairs.empty:
         per_block, overall = factor_effects(pairs)

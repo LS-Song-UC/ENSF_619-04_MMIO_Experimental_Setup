@@ -3,3 +3,9 @@ __pycache__/
 *.pyc
 .DS_Store
 .ipynb_checkpoints/
+
+.venv/
+.pytest_cache/
+
+# Unrelated local file
+seeded_pairs.csv

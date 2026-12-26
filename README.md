@@ -30,7 +30,8 @@ Protocol choices that affect the paper are logged in [DECISIONS.md](DECISIONS.md
 ```
 mmio/config.py        all frozen settings: prompt, templates, generation, metering
 mmio/conditions.py    condition ID <-> flags, plus a check of the 16-cell design
-mmio/metering.py      CodeCarbon task window and NVML energy-counter cross-check
+mmio/metering.py      CodeCarbon task window and NVML cross-check; Apple counters on a Mac
+mmio/device.py        CUDA / MPS differences (sync, memory, device names)
 mmio/pipeline.py      model session, warm-up, idle baseline, run_request()
 mmio/records.py       trial CSV schema and writers
 mmio/schedule.py      formal block plan, resume state, config fingerprint
@@ -49,9 +50,9 @@ stimuli/              canonical input files and stimulus_manifest.json
 | | |
 |---|---|
 | System prompt (all conditions) | Qwen2.5-Omni's required audio prompt; see `mmio/config.py` |
-| Typed prompt | "A blue cylinder is resting on top of a yellow cube. Which object is supporting the blue cylinder? Answer in one complete sentence that names both objects." |
-| Reference answer | "The yellow cube is supporting the blue cylinder." |
-| Speech input | The typed prompt spoken by macOS TTS, 16 kHz mono WAV, 8.75 s |
+| Typed prompt | "A yellow cube is supporting a blue cylinder. Which object is on top of the other? Reply with only one complete sentence that names both objects. Do not add anything after that sentence." |
+| Reference answer | "The blue cylinder is on top of the yellow cube." |
+| Speech input | The typed prompt spoken by macOS TTS, 16 kHz mono WAV, 10.53 s |
 | Image input | 448×448 drawing of a blue cylinder on a yellow cube |
 | Illustration prompt | `A simple illustration of the following scene: {answer} Plain white background, flat colors, one scene.` |
 
@@ -71,7 +72,7 @@ The committed files in `stimuli/` are canonical. Regenerate them only if the tas
 
 2. Listen to the voice reading the prompt:
    ```bash
-   say -v Samantha -r 175 "A blue cylinder is resting on top of a yellow cube."
+   say -v Samantha -r 175 "A yellow cube is supporting a blue cylinder."
    ```
 
 3. Build the stimuli:
@@ -150,6 +151,24 @@ Other options:
 | Condition 1 resolves | Per-condition summary: non-zero `gpu_Wh`, small CV, `nvml/cc` ratio close to 1 |
 | CPU/RAM provenance | `codecarbon_hardware` in the manifest, to see whether readings are measured or estimated |
 
+### Local smoke test on an Apple Silicon Mac
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install --upgrade pip
+.venv/bin/pip install -r requirements-mac.txt
+.venv/bin/pip install --no-deps "git+https://github.com/deepseek-ai/Janus.git"
+caffeinate -i .venv/bin/python run_feasibility.py --phase smoke --out runs/mac_smoke
+```
+
+The Mac uses Apple's energy counters instead of CodeCarbon and NVML, so its readings are never pooled with A100 data (DECISIONS.md, D22). Plug the Mac in and close other GPU-heavy apps first.
+
+To pilot the full randomized schedule on the Mac (80 requests, labelled `smoke`, resumable):
+
+```bash
+caffeinate -i .venv/bin/python run_formal.py --phase smoke --run-dir runs/mac_pilot
+```
+
 ## 4. Formal collection
 
 ```python
@@ -161,7 +180,7 @@ Other options:
 - **Pinning:** the first session pins the checkpoint SHAs and package versions into the plan.
 - **Resuming:** after a disconnect, rerun the same command. It starts a new session, warms up again, and continues with the first unfinished slot.
 - **Retries:** a slot is finished when one attempt has `status=ok` and a valid GPU reading, whatever the quality of the output. A failed attempt is retried up to twice, linked through `retry_of`.
-- **Stopping:** the run stops after three consecutive errors, which usually means a broken CUDA context. Restart the runtime and rerun the command.
+- **Stopping:** the run stops after three consecutive failed attempts (errors or invalid GPU readings), which usually means a broken CUDA context or meter. Restart the runtime and rerun the command.
 - **Safety checks:** it refuses to resume if the frozen settings or stimuli changed (config fingerprint) or if package versions drifted. A version change is allowed only with `--accept-software-change`, which is recorded in the plan.
 - **Hardware:** it refuses any GPU other than an A100.
 

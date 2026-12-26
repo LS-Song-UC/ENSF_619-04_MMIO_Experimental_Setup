@@ -8,7 +8,8 @@ Each later call (e.g. after a Colab disconnect) starts a new session under
 <run-dir>/sessions/, warms up again, and continues with the first unfinished
 slot in plan order. A slot is finished when one attempt completes with a valid
 GPU reading. Failed attempts stay in the records, and retries link to them through
-retry_of. --dry-run prints the plan and progress without touching the GPU.
+retry_of. --phase smoke runs the same schedule as a pilot on any GPU, including a
+Mac; its rows are labelled smoke and are never formal data. --dry-run prints the plan and progress without touching the GPU.
 """
 
 from __future__ import annotations
@@ -41,6 +42,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run-dir", type=Path, required=True)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--phase", choices=[sch.FORMAL, "smoke"], default=sch.FORMAL,
+                    help="'smoke' pilots the schedule on a non-target GPU; needs its own --run-dir")
     ap.add_argument("--max-retries", type=int, default=cfg.MAX_RETRIES)
     ap.add_argument("--warmup-reps", type=int, default=1)
     ap.add_argument("--idle-s", type=float, default=10.0)
@@ -51,14 +54,18 @@ def main() -> int:
 
     plan = sch.load_plan(args.run_dir)
     if plan is None:
-        plan = sch.make_plan()
+        plan = {**sch.make_plan(), "phase": args.phase}
         sch.save_plan(args.run_dir, plan)
         print(f"created {args.run_dir / sch.PLAN_FILE}")
     elif plan["config_fingerprint"] != sch.config_fingerprint():
         sys.exit("Frozen settings or stimuli changed since this plan was created "
                  "(config fingerprint mismatch). Start a new --run-dir instead.")
 
-    states = sch.slot_states(plan, sch.load_rows(args.run_dir), args.max_retries)
+    if plan.get("phase", sch.FORMAL) != args.phase:
+        sys.exit(f"{args.run_dir} holds a {plan.get('phase', sch.FORMAL)} plan, not {args.phase}. "
+                 "Use a separate --run-dir.")
+
+    states = sch.slot_states(plan, sch.load_rows(args.run_dir, args.phase), args.max_retries)
     print_plan(plan, states)
     todo = [st for st in states if st.state in ("pending", "retry")]
     if args.dry_run or not todo:
@@ -70,7 +77,7 @@ def main() -> int:
 
     import torch
     gpu = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "no CUDA device"
-    if cfg.FORMAL_GPU_SUBSTRING not in gpu:
+    if args.phase == sch.FORMAL and cfg.FORMAL_GPU_SUBSTRING not in gpu:
         sys.exit(f"Formal collection requires an {cfg.FORMAL_GPU_SUBSTRING}; this runtime has: {gpu}")
 
     from mmio.pipeline import Session
@@ -100,12 +107,12 @@ def main() -> int:
             idle = s.idle_baseline(args.idle_s)
             print(f"idle baseline: mean {idle['mean_gpu_W'] or float('nan'):.1f} W")
 
-        consecutive_errors = 0
+        consecutive_failures = 0  # errors or invalid GPU readings
         for st in todo:
             slot, retry_of = st.slot, st.last_attempt
             n_prior = len(st.attempts)
             while True:
-                r = s.run_request(slot.condition_id, phase=sch.FORMAL, block=slot.block,
+                r = s.run_request(slot.condition_id, phase=args.phase, block=slot.block,
                                   position=slot.position, block_seed=slot.block_seed,
                                   order_seed=plan["order_seed"], retry_of=retry_of)
                 n_prior += 1
@@ -116,15 +123,16 @@ def main() -> int:
                       f"valid={r['telemetry_valid']!s:<5} "
                       f"{'' if gpu_wh is None else f'{gpu_wh:.5f} Wh'}"
                       f"{'' if retry_of is None else f'  (retry of {retry_of})'}")
-                consecutive_errors = 0 if r["status"] == "ok" else consecutive_errors + 1
-                if consecutive_errors >= cfg.MAX_CONSECUTIVE_ERRORS:
-                    sys.exit(f"{consecutive_errors} consecutive errors; stopping. Restart the "
-                             "runtime and rerun this command to resume.")
+                consecutive_failures = 0 if ok else consecutive_failures + 1
+                if consecutive_failures >= cfg.MAX_CONSECUTIVE_ERRORS:
+                    sys.exit(f"{consecutive_failures} consecutive failed attempts (errors or invalid "
+                             "GPU readings); stopping. Restart the runtime and rerun this command "
+                             "to resume.")
                 if ok or n_prior > args.max_retries:
                     break
                 retry_of = r["attempt_id"]
 
-        states = sch.slot_states(plan, sch.load_rows(args.run_dir), args.max_retries)
+        states = sch.slot_states(plan, sch.load_rows(args.run_dir, args.phase), args.max_retries)
         print_plan(plan, states)
     finally:
         s.close()
