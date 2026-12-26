@@ -19,7 +19,7 @@ Each entry records a choice made after the methods draft (ENSF619F28 manuscript,
 | D9 | CodeCarbon task API plus an independent NVML counter cross-check | Pending feasibility | §3.5 |
 | D10 | bf16, SDPA attention, both models resident on one GPU | Pending feasibility | §3.3 |
 | D11 | Fixed Qwen voice "Chelsie", talker sampling at library defaults | Adopted | §3.3 |
-| D12 | Alberta grid intensity 438 g CO₂e/kWh (ECCC 2026), 540 as sensitivity | Adopted | §3.5 |
+| D12 | Alberta grid intensity 438 g CO₂e/kWh (ECCC 2026), 346 as sensitivity | Adopted | §3.5 |
 | D13 | Per-session idle baseline, reported as context only | Adopted | §3.5, Results |
 | D14 | Per-stage seeds derived from the block seed | Adopted | §3.4 |
 | D15 | Warm-up runs conditions 16 and 1 once each, unmetered | Adopted | §3.4 |
@@ -29,6 +29,8 @@ Each entry records a choice made after the methods draft (ENSF619F28 manuscript,
 | D19 | Phase labels (`smoke` / `feasibility` / `formal` / `synthetic`) and GPU guard | Adopted | none |
 | D20 | Synthetic data only for building the analysis and the Results layout | Adopted | Results (labelling) |
 | D21 | Deployment moves from Colab to a campus-cluster A100 | **Pending** (cluster access) | §1, §3.3, §3.5 |
+| D22 | Local pilot on an Apple Silicon Mac, metered with Apple's counters; never pooled with the A100 | Adopted | §3.5, Discussion |
+| D23 | Successful responses per Wh; failed responses count in the energy | Adopted | §3.6, Results |
 
 ---
 
@@ -42,11 +44,11 @@ The Qwen "thinker" (text) uses greedy decoding (`do_sample=False`) capped at 64 
 
 ### D2. Synthetic speech input
 
-The speech stimulus is `TYPED_PROMPT` read by macOS `say` with the voice Samantha at 175 wpm, converted with `afconvert` to a 16 kHz mono 16-bit WAV (8.75 s). The committed file and its SHA-256 are canonical.
+The speech stimulus is `TYPED_PROMPT` read by macOS `say` with the voice Samantha at 175 wpm, converted with `afconvert` to a 16 kHz mono 16-bit WAV (10.53 s). The committed file and its SHA-256 are canonical.
 
 - **Rationale:** Anyone can regenerate it from documented commands. It contains exactly the typed words. 16 kHz is the rate of Qwen's audio encoder, so no resampling happens inside the measurement window.
 - **Paper impact:** In §3.2, replace "a recording of that prompt" with this specification, and report the duration and sample rate.
-- **Discussion point (limitation):** Clean TTS speech is not representative of user recordings, which have noise, disfluency, and variable length. Audio-encoder cost scales with duration, so the input-speech increment applies to an 8.75 s utterance.
+- **Discussion point (limitation):** Clean TTS speech is not representative of user recordings, which have noise, disfluency, and variable length. Audio-encoder cost scales with duration, so the input-speech increment applies to a 10.53 s utterance.
 
 ### D3. One system prompt for all conditions
 
@@ -57,11 +59,13 @@ Qwen2.5-Omni needs a specific system prompt to produce audio. That prompt is use
 
 ### D4. Prompt wording
 
-The typed prompt is: "A blue cylinder is resting on top of a yellow cube. Which object is supporting the blue cylinder? Answer in one complete sentence that names both objects." It never refers to attachments, and it never asks for an output modality. Output modality is controlled only by `return_audio` and by whether Janus runs.
+The typed prompt is: "A yellow cube is supporting a blue cylinder. Which object is on top of the other? Reply with only one complete sentence that names both objects. Do not add anything after that sentence." It never refers to attachments, and it never asks for an output modality. Output modality is controlled only by `return_audio` and by whether Janus runs.
 
-- **Rationale:** The prompt must be answerable from text alone, and identical in all conditions. "Names both objects" ensures the written answer is a usable illustration prompt for Janus. A bare "The yellow cube." would produce an image fail that has nothing to do with energy.
-- **Paper impact:** In §3.2, give the exact prompt, the reference answer ("The yellow cube is supporting the blue cylinder."), and required facts F1 and F2.
-- **Discussion point (limitation):** The answers are deliberately short (about 10–15 tokens, a few seconds of speech). The speech-output and illustration increments are measured at this length, and longer answers would raise the speech cost.
+- **Rationale:** The prompt must be answerable from text alone, and identical in all conditions. "Names both objects" ensures the written answer is a usable illustration prompt for Janus. A bare "The blue cylinder." would produce an image fail that has nothing to do with energy.
+- **Revised 2026-12-25, before any formal data:** the earlier ending ("Answer in one complete sentence that names both objects.") produced the right sentence plus an unrequested follow-up in all 16 conditions of the Mac pilot (26–29 tokens, 7.5–8.7 s of speech), with wording that varied by input. Of four replacement endings tried on Qwen's text answers with every input combination, only this one gave a single sentence each time: the reference answer at the time, 10 tokens. It was chosen on answer text, not on energy. The speech stimulus was re-recorded; the image is unchanged.
+- **Revised 2026-12-26, before any formal data:** the question was "A blue cylinder is resting on top of a yellow cube. Which object is supporting the blue cylinder?", answered "The yellow cube is supporting the blue cylinder." All five distinct pilot illustrations made from that answer failed, mostly on placement. In a paired Janus test (20 seeds, scored in shuffled order by Claude, not yet by a human), that answer gave 0 passes, 5 borderline and 15 fails; "The blue cylinder is on top of the yellow cube." gave 16, 3 and 1. Six questions were then tried on Qwen with every input combination. Three gave exactly that sentence all four times (12 tokens), and this one was chosen because it names the relation "on top" without stating the answer. The choice was based on output quality, not energy. The speech stimulus was re-recorded; the image is unchanged. The Mac pilot of 2026-12-25 used the previous question, so it is not comparable trial for trial.
+- **Paper impact:** In §3.2, give the exact prompt, the reference answer ("The blue cylinder is on top of the yellow cube."), and required facts F1 and F2.
+- **Discussion point (limitation):** The answers are deliberately short (12 tokens on the Mac, a few seconds of speech). The speech-output and illustration increments are measured at this length, and longer answers would raise the speech cost.
 
 ### D5. Input image
 
@@ -123,11 +127,10 @@ The voice is fixed to Qwen's speaker "Chelsie". Talker sampling uses the library
 
 - **Source:** Environment and Climate Change Canada, *Emission factors and reference values*, Version 4.0 (September 9, 2026), §4.2 "Grid electricity consumption", Table 5.3, PDF pp. 16–17 (catalogue En84-294-2026). That table is designated for activity in calendar year 2026, the year of the experiment. It is a *consumption* intensity ("as it is delivered to the consumer"), which matches multiplying consumed energy (`combined_Wh`) by the factor.
 - **Provenance:** Footnote 40 cites ECCC (2025), *NIR 1990–2023*, Part 3, Tables A13-2 to A13-14. So 438 is Alberta's measured intensity for inventory year 2023. ECCC applies NIR values to the calendar year after publication (§3.2), so each table's year is when the factor applies, not when the data were collected.
-- **Sensitivity (pending):** The probable candidate is 346 g CO₂e/kWh from Table 5.4, designated for 2027 and probably from NIR 1990–2024, i.e. 2024 data. That would make it the most recent measured year, 21% lower than 438. Confirm with footnote 42 before adopting it. The 540 currently stored (Table 5.1) comes from an older edition and is not the latest data.
+- **Sensitivity (settled 2026-12-26):** 346 g CO₂e/kWh from Table 5.4, 21% lower than 438. Footnote 42 cites ECCC (2026), *NIR 1990–2024*, Part 3, Tables A7-2 to A7-14, so it is Alberta's 2024 inventory-year intensity. The table's title says "for 2026", but the text above it designates it for calendar year 2027, which matches §3.2 of the document. It replaces 540 (Table 5.1), which came from an older edition.
 - **Gas coverage:** The ECCC document does not list the gases. Its own note c on Table 5.1 says consumption intensities "are impacted by unallocated energy and SF6 transmission emissions", so the factor is not CO₂-only. For the exact breakdown, see NIR 1990–2023, Part 3, Annex 13, Tables A13-2 to A13-14. The general list of seven NIR gases is not evidence for this particular factor. In the paper, write "CO₂e consumption intensity including transmission SF₆ emissions" and cite note c; don't list gases unless they are verified in Annex 13.
-- **Still to check:** footnote 42 (Table 5.4).
 - **Paper wording:** "We use Alberta's electricity consumption intensity of 438 g CO₂e/kWh (ECCC 2026, Table 5.3), derived from the 2023 inventory year (NIR 1990–2023)."
-- **Paper impact:** In §3.5, set I_AB = 438 g CO₂e/kWh and give the source, the reference year 2026, and the 540 sensitivity value. Keep the label "deployment scenario", because the Colab host's location is not Alberta.
+- **Paper impact:** In §3.5, set I_AB = 438 g CO₂e/kWh and give the source, the reference year 2026, and the 346 sensitivity value. Keep the label "deployment scenario", because the Colab host's location is not Alberta.
 
 ### D13. Idle baseline
 
@@ -160,7 +163,7 @@ The written answer is capped at 64 new tokens. Reaching the cap sets `text_trunc
 - **Completion:** a slot (block × position) is complete once an attempt finishes with `status=ok` and a valid GPU reading, whatever the quality of the output. Incorrect outputs keep their energy, as §3.6 requires.
 - **Retries:** errors, interruptions and telemetry failures are retried up to twice, linked by `retry_of`. A slot that is still incomplete after three attempts is left missing and reported.
 - **Observation:** the observation for a slot is its first valid attempt. All attempts still count in the attempted totals.
-- **Stopping:** the run stops after three consecutive errors.
+- **Stopping:** the run stops after three consecutive failed attempts, counting both errors and invalid GPU readings.
 - **Paper impact:** optional sentence for §3.6: *"A failed attempt is retried up to twice within its slot; the first attempt with a valid reading is the observation."*
 
 ### D19. Phase labels and GPU guard
@@ -197,6 +200,26 @@ No Colab A100 has been available, so collection will run on a University of Calg
   - Name the cluster, the GPU variant (40 or 80 GB, SXM or PCIe) and the job scheduler.
 - **Emissions upgrade:** because the host is in Alberta, the location can be verified. §3.5's "deployment scenario" framing can become an estimate for the actual grid region. Caveat: check whether the campus draws part of its electricity from on-site generation, which would make the provincial grid factor an approximation.
 - **Before the first cluster run:**
-  - Select the NVML device by the UUID of the GPU torch is using, not by index 0. Under a scheduler, `CUDA_VISIBLE_DEVICES` remaps torch's indices but not NVML's, so index 0 could meter another job's GPU. `device_match_torch_nvml` in the manifest would detect this, but it should be prevented.
+  - Done in code: the NVML and CodeCarbon device is selected by the UUID of the GPU torch is using, not by index 0, and the session refuses to start if there is no match. Under a scheduler, `CUDA_VISIBLE_DEVICES` remaps torch's indices but not NVML's, so index 0 could meter another job's GPU.
   - Request an exclusive (non-shared, non-MIG) GPU, because gross readings include any co-located work.
   - Compute nodes may have no internet. Pre-download the checkpoints and pass the pinned SHAs, because `_resolve_revision` calls the Hub.
+
+### D22. Local pilot on an Apple Silicon Mac
+
+The first end-to-end runs use a MacBook Pro (M4 Pro, 20-core GPU, 48 GB) through PyTorch MPS, with `phase=smoke`. Headline results still come from the A100.
+
+- **Meter:** Apple's IOReport energy counters, read through `zeus-apple-silicon` around the same request window as D8. CodeCarbon is not used on the Mac: its Apple backend samples `sudo powermetrics` for about 1 s after a task ends and multiplies that power by the task duration, so it does not measure the task. There is no independent cross-check on this platform.
+- **What is comparable:** on both platforms `gpu_Wh` is the change in a vendor hardware energy counter over the same request steps (on the A100, CodeCarbon reads NVML's counter). The counters differ in scope: NVML covers the whole GPU including its memory, while Apple's GPU figure excludes the shared memory (`ram_Wh`). Idle draw and CPU/RAM provenance differ too.
+- **Rule:** effects are estimated within one platform. Absolute Wh, combined Wh and CO₂e are never pooled or ranked across platforms.
+- **Bridge:** before any larger configuration runs on the cluster, this same small configuration must run there. Otherwise model size and hardware change together and cannot be separated.
+- **Memory column:** MPS has no peak-memory counter, so `peak_gpu_mem_GB` is the driver's pool, including cached blocks.
+- **Paper wording:** *"GPU energy was obtained from vendor hardware energy counters over an identical request window: NVML via CodeCarbon on the A100, and IOReport on Apple Silicon, where CodeCarbon does not support task-aligned GPU measurement. Because the counters differ in physical scope, absolute values are not compared across platforms; all effects are estimated within a platform."*
+
+### D23. Successful responses per watt-hour
+
+For each condition, `success_per_Wh` = responses with `verdict_overall = pass` ÷ total GPU energy (Wh) of all its observations, passed and failed. It is left blank until every observation in the condition is scored.
+
+- **Rationale:** failures are part of the outcome. A failed response uses energy without adding a success.
+- **Unit:** the denominator is energy (Wh), not power (W). Average power alone ignores how long a request takes.
+- **Scope:** energy from errored or interrupted attempts is not included; those are reported in the attempt accounting.
+- **Limits:** if no response in a condition passes, the measure is 0 whatever the energy, so report the pass count and Wh per request beside it. Illustrations that share an answer and a block seed are the same image, so image verdicts within a block are not independent.

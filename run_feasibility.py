@@ -7,7 +7,7 @@ then condition 1 five times (meter resolution on the shortest path).
     python run_feasibility.py --conditions all          # exercise all 16 paths once
     python run_feasibility.py --conditions 16 1 1 1 1 1 --idle-s 10
 
-    python run_feasibility.py --phase smoke --conditions all   # code-path test on an L4
+    python run_feasibility.py --phase smoke --conditions all   # code-path test on an L4 or a Mac
 
 Every attempt is recorded with phase=feasibility (or smoke). Nothing here is formal data.
 Feasibility refuses to run on a GPU other than the target; smoke runs anywhere.
@@ -54,10 +54,9 @@ def main() -> int:
     check_design()
     order = parse_conditions(args.conditions)
 
-    import torch
-
     from mmio import config as cfg
-    gpu = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "no CUDA device"
+    from mmio import device as dev
+    gpu = dev.gpu_name()
     if args.phase == "feasibility" and cfg.FORMAL_GPU_SUBSTRING not in gpu:
         sys.exit(f"Feasibility runs need the target {cfg.FORMAL_GPU_SUBSTRING}; this runtime has "
                  f"{gpu}. For a code-path test, rerun with --phase smoke.")
@@ -68,10 +67,14 @@ def main() -> int:
     try:
         meter = s.manifest["hardware"]["meter"]
         print(f"session {s.session_id} -> {s.out_dir}")
-        print(f"GPU torch={meter['torch_device_name']} nvml={meter['nvml_gpu_name']} "
-              f"VRAM={meter['nvml_vram_GB']} GB  torch/nvml match={meter['device_match_torch_nvml']} "
-              f"codecarbon match={meter['device_match_codecarbon']}")
-        print("codecarbon hardware:", meter["codecarbon_hardware"])
+        print(f"meter: {meter['telemetry_backend']}")
+        if s.device == "mps":
+            print(f"GPU {meter['torch_device_name']}  power: {s.manifest['hardware']['power_state']!r}")
+        else:
+            print(f"GPU torch={meter['torch_device_name']} nvml={meter['nvml_gpu_name']} "
+                  f"VRAM={meter['nvml_vram_GB']} GB  torch/nvml match={meter['device_match_torch_nvml']} "
+                  f"codecarbon match={meter['device_match_codecarbon']}")
+            print("codecarbon hardware:", meter["codecarbon_hardware"])
         print("placement:", {k: s.manifest["placement"][k]["devices"] for k in ("qwen", "janus")},
               f"mem after load {s.manifest['placement']['gpu_mem_after_load_GB']} GB")
 

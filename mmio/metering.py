@@ -3,6 +3,9 @@
 CodeCarbon's GPU energy on Volta+ comes from NVML's cumulative energy counter.
 We also read that counter directly around the same window so the primary
 outcome (gross GPU Wh) has an independent check and raw telemetry is retained.
+
+On a Mac (local smoke tests only) neither applies: AppleEnergyMeter reads the
+chip's own energy counters instead (D22).
 """
 
 from __future__ import annotations
@@ -11,8 +14,12 @@ import dataclasses
 import math
 import time
 
-import pynvml
 import torch
+
+try:
+    import pynvml
+except ModuleNotFoundError:  # not installed on a Mac
+    pynvml = None
 
 from . import config as cfg
 
@@ -25,18 +32,50 @@ def _jsonable(v):
     return repr(v)
 
 
+def _torch_uuid(torch_index: int) -> str | None:
+    uuid = getattr(torch.cuda.get_device_properties(torch_index), "uuid", None)
+    if uuid is None:
+        return None
+    uuid = str(uuid)
+    return uuid if uuid.startswith(("GPU-", "MIG-")) else f"GPU-{uuid}"
+
+
+def resolve_nvml_index(torch_uuid: str | None, nvml_uuids: list[str]) -> int:
+    """NVML index of the GPU torch is using. Refuses rather than guess.
+
+    CUDA_VISIBLE_DEVICES renumbers torch's devices but not NVML's, so on a shared
+    node the same index can name another job's GPU (D21).
+    """
+    if torch_uuid is None:  # older torch: only unambiguous with a single GPU
+        if len(nvml_uuids) == 1:
+            return 0
+        raise RuntimeError("this torch does not report a GPU UUID and NVML sees "
+                           f"{len(nvml_uuids)} GPUs: cannot tell which one to meter")
+    if torch_uuid not in nvml_uuids:
+        raise RuntimeError(f"torch is using {torch_uuid}, but NVML lists {nvml_uuids}. "
+                           "Request a full (non-MIG) GPU.")
+    return nvml_uuids.index(torch_uuid)
+
+
 class EnergyMeter:
-    def __init__(self, gpu_index: int = 0):
+    def __init__(self, torch_index: int = 0):
         import codecarbon
         from codecarbon import OfflineEmissionsTracker
 
-        self.gpu_index = gpu_index
+        self.torch_index = torch_index
         pynvml.nvmlInit()
-        self.handle = pynvml.nvmlDeviceGetHandleByIndex(gpu_index)
+        uuids = []
+        for i in range(pynvml.nvmlDeviceGetCount()):
+            u = pynvml.nvmlDeviceGetUUID(pynvml.nvmlDeviceGetHandleByIndex(i))
+            uuids.append(u.decode() if isinstance(u, bytes) else u)
+        # CodeCarbon numbers GPUs in NVML order too, so both meters use this index.
+        self.nvml_index = resolve_nvml_index(_torch_uuid(torch_index), uuids)
+        self.nvml_uuid = uuids[self.nvml_index]
+        self.handle = pynvml.nvmlDeviceGetHandleByIndex(self.nvml_index)
         self.codecarbon_version = codecarbon.__version__
         self.tracker_kwargs = dict(
             project_name="mmio_energy",
-            gpu_ids=[gpu_index],
+            gpu_ids=[self.nvml_index],
             save_to_file=False,
             log_level="warning",
             allow_multiple_runs=True,
@@ -52,12 +91,11 @@ class EnergyMeter:
     def describe(self) -> dict:
         """Everything the session manifest needs about the meter and device."""
         h = self.handle
-        nvml_uuid = pynvml.nvmlDeviceGetUUID(h)
-        props = torch.cuda.get_device_properties(self.gpu_index)
-        torch_uuid = getattr(props, "uuid", None)
-        torch_uuid = f"GPU-{torch_uuid}" if torch_uuid is not None else None
+        nvml_uuid = self.nvml_uuid
+        props = torch.cuda.get_device_properties(self.torch_index)
+        torch_uuid = _torch_uuid(self.torch_index)
         cc_hw = [repr(x) for x in getattr(self.tracker, "_hardware", [])]
-        torch_name = torch.cuda.get_device_name(self.gpu_index)
+        torch_name = torch.cuda.get_device_name(self.torch_index)
         return {
             "telemetry_backend": "codecarbon OfflineEmissionsTracker task API "
             "+ NVML nvmlDeviceGetTotalEnergyConsumption cross-check",
@@ -67,6 +105,7 @@ class EnergyMeter:
             "nvml_driver": pynvml.nvmlSystemGetDriverVersion(),
             "nvml_gpu_name": pynvml.nvmlDeviceGetName(h),
             "nvml_gpu_uuid": nvml_uuid,
+            "nvml_gpu_index": self.nvml_index,
             "nvml_vram_GB": round(pynvml.nvmlDeviceGetMemoryInfo(h).total / 1e9, 2),
             "nvml_power_limit_W": pynvml.nvmlDeviceGetPowerManagementLimit(h) / 1000,
             "torch_device_name": torch_name,
@@ -120,6 +159,55 @@ class EnergyMeter:
         pynvml.nvmlShutdown()
 
 
+class AppleEnergyMeter:
+    """Same interface as EnergyMeter, on Apple Silicon's IOReport energy counters.
+
+    CodeCarbon is not used: on a Mac it samples `sudo powermetrics` for about 1 s
+    after the task has ended and multiplies that power by the task duration.
+    """
+
+    def __init__(self):
+        from zeus_apple_silicon import AppleEnergyMonitor
+        self.monitor = AppleEnergyMonitor()
+        self._task = self._t0 = None
+
+    def describe(self) -> dict:
+        from . import device as dev
+        return {
+            "telemetry_backend": "Apple IOReport energy counters via zeus-apple-silicon "
+            "(no CodeCarbon, no independent cross-check)",
+            "torch_device_name": dev.gpu_name("mps"),
+            "codecarbon_hardware": [],
+        }
+
+    def start(self, name: str) -> None:
+        self._task = name
+        self.monitor.begin_window(name)
+        self._t0 = time.perf_counter()
+
+    def stop(self) -> dict:
+        """Never raises: a telemetry failure is returned as data."""
+        raw = {"task": self._task, "elapsed_s": time.perf_counter() - self._t0}
+        try:
+            m = self.monitor.end_window(self._task)
+            raw["apple_mJ"] = {k: getattr(m, f"{k}_mj") for k in
+                               ("gpu", "gpu_sram", "cpu_total", "dram", "ane")}
+        except Exception as e:  # noqa: BLE001 - keep the trial, flag telemetry
+            raw["apple_mJ"] = None
+            raw["apple_error"] = f"{type(e).__name__}: {e}"
+        self._task = self._t0 = None
+        return raw
+
+    def close(self) -> None:
+        pass
+
+
+def make_meter(device: str):
+    if device == "mps":
+        return AppleEnergyMeter()
+    return EnergyMeter(torch_index=torch.device(device).index or 0)
+
+
 def derive(raw: dict) -> dict:
     """Map raw telemetry to the record's energy fields (Wh; kWh * 1000)."""
     elapsed = raw["elapsed_s"]
@@ -130,7 +218,13 @@ def derive(raw: dict) -> dict:
         return None if v is None else v * 1000.0
 
     gpu_Wh = wh("gpu_energy")
-    combined_Wh = wh("energy_consumed")
+    cpu_Wh, ram_Wh, combined_Wh = wh("cpu_energy"), wh("ram_energy"), wh("energy_consumed")
+    apple = raw.get("apple_mJ")
+    if apple:
+        gpu_Wh, cpu_Wh, ram_Wh = (None if apple[k] is None else apple[k] / 3.6e6
+                                  for k in ("gpu", "cpu_total", "dram"))
+        parts = [v for v in (gpu_Wh, cpu_Wh, ram_Wh) if v is not None]
+        combined_Wh = sum(parts) if parts else None
     nvml_Wh = None
     if raw.get("nvml_energy_mJ_end") is not None:
         nvml_Wh = (raw["nvml_energy_mJ_end"] - raw["nvml_energy_mJ_start"]) / 3.6e6
@@ -144,8 +238,8 @@ def derive(raw: dict) -> dict:
         "elapsed_s": elapsed,
         "gpu_Wh": gpu_Wh,
         "mean_gpu_W": 3600.0 * gpu_Wh / elapsed if valid and elapsed > 0 else None,
-        "cpu_Wh": wh("cpu_energy"),
-        "ram_Wh": wh("ram_energy"),
+        "cpu_Wh": cpu_Wh,
+        "ram_Wh": ram_Wh,
         "combined_Wh": combined_Wh,
         "cc_duration_s": cc.get("duration"),
         "cc_emissions_kgCO2e": cc.get("emissions"),

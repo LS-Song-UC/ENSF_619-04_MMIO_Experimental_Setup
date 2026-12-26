@@ -29,9 +29,10 @@ import torch
 from PIL import Image
 
 from . import config as cfg
+from . import device as dev
 from . import records
 from .conditions import Condition
-from .metering import EnergyMeter, derive
+from .metering import derive, make_meter
 
 
 class StageError(RuntimeError):
@@ -70,7 +71,8 @@ def _import_janus():
         if (e.name or "").split(".")[0] == "janus":
             fix = f'{py} -m pip install --no-deps "git+https://github.com/deepseek-ai/Janus.git"'
         else:  # Janus is present but one of its runtime dependencies is not
-            fix = f"{py} -m pip install -r requirements-colab.txt"
+            req = "requirements-mac.txt" if sys.platform == "darwin" else "requirements-colab.txt"
+            fix = f"{py} -m pip install -r {req}"
         raise RuntimeError(f"{e} (interpreter: {py}). Install it with:\n  {fix}\n"
                            "Use this same python, and drop -q so pip errors are visible.") from e
     return VLChatProcessor
@@ -98,7 +100,7 @@ def _cpu_model() -> str:
                 return line.split(":", 1)[1].strip()
     except OSError:
         pass
-    return platform.processor() or platform.machine()
+    return dev.cpu_name() or platform.processor() or platform.machine()
 
 
 def _resolve_revision(repo: str, revision: str) -> str:
@@ -139,7 +141,8 @@ class Session:
     janus: object
     janus_proc: object
     stim: Stimuli
-    meter: EnergyMeter
+    meter: object  # EnergyMeter or AppleEnergyMeter
+    device: str = cfg.DEVICE
     manifest: dict = field(default_factory=dict)
     _n_attempts: int = 0
 
@@ -148,8 +151,7 @@ class Session:
     @classmethod
     def create(cls, out_root: Path, qwen_revision: str = "main",
                janus_revision: str = "main") -> "Session":
-        if not torch.cuda.is_available():
-            raise RuntimeError("CUDA GPU required (run on the Colab A100 runtime).")
+        device = dev.pick()
         VLChatProcessor = _import_janus()  # fail before any download or model load
         session_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(2)
         out_dir = Path(out_root) / session_id
@@ -165,7 +167,7 @@ class Session:
         t = time.perf_counter()
         qwen = Qwen2_5OmniForConditionalGeneration.from_pretrained(
             cfg.QWEN_ID, revision=qwen_sha, torch_dtype=getattr(torch, cfg.QWEN_DTYPE),
-            device_map=cfg.DEVICE, attn_implementation=cfg.QWEN_ATTN_IMPL,
+            device_map=device, attn_implementation=cfg.QWEN_ATTN_IMPL,
         ).eval()
         qwen_proc = Qwen2_5OmniProcessor.from_pretrained(cfg.QWEN_ID, revision=qwen_sha)
         t_qwen_load = time.perf_counter() - t
@@ -174,14 +176,15 @@ class Session:
         janus_proc = VLChatProcessor.from_pretrained(cfg.JANUS_ID, revision=janus_sha)
         janus = AutoModelForCausalLM.from_pretrained(
             cfg.JANUS_ID, revision=janus_sha, trust_remote_code=True,
-        ).to(getattr(torch, cfg.JANUS_DTYPE)).to(cfg.DEVICE).eval()
+        ).to(getattr(torch, cfg.JANUS_DTYPE)).to(device).eval()
         t_janus_load = time.perf_counter() - t
 
-        torch.cuda.synchronize()
-        meter = EnergyMeter(gpu_index=torch.device(cfg.DEVICE).index or 0)
+        dev.synchronize(device)
+        meter = make_meter(device)
 
         s = cls(out_dir=out_dir, session_id=session_id, qwen=qwen, qwen_proc=qwen_proc,
-                janus=janus, janus_proc=janus_proc, stim=stim, meter=meter)
+                janus=janus, janus_proc=janus_proc, stim=stim, meter=meter,
+                device=device)
         s.manifest = s._build_manifest(qwen_revision, qwen_sha, janus_revision, janus_sha,
                                        t_qwen_load, t_janus_load)
         s.save_manifest()
@@ -193,6 +196,8 @@ class Session:
             "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "hardware": {
                 "meter": self.meter.describe(),
+                "device": self.device,
+                "power_state": dev.power_state(),
                 "cpu": _cpu_model(),
                 "cpu_count": os.cpu_count(),
                 "ram_GB": round(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 1e9, 1),
@@ -205,7 +210,8 @@ class Session:
                 "cudnn": torch.backends.cudnn.version(),
                 **{p: _pkg_version(p) for p in (
                     "transformers", "accelerate", "codecarbon", "nvidia-ml-py", "pynvml",
-                    "huggingface-hub", "numpy", "soundfile", "pillow", "janus", "timm")},
+                    "huggingface-hub", "numpy", "soundfile", "pillow", "janus", "timm",
+                    "zeus-apple-silicon")},
                 "janus_source": _janus_vcs(),
             },
             "checkpoints": {
@@ -218,7 +224,7 @@ class Session:
                          **_placement(self.qwen)},
                 "janus": {"dtype": cfg.JANUS_DTYPE, **_placement(self.janus)},
                 "load_s": {"qwen": round(tq, 1), "janus": round(tj, 1)},
-                "gpu_mem_after_load_GB": round(torch.cuda.memory_allocated() / 1e9, 3),
+                "gpu_mem_after_load_GB": round(dev.allocated_bytes(self.device) / 1e9, 3),
             },
             "templates": {
                 "system_prompt": cfg.SYSTEM_PROMPT,
@@ -265,11 +271,11 @@ class Session:
         prompt = sft + proc.image_start_tag
 
         torch.manual_seed(seed)
-        ids = torch.tensor(proc.tokenizer.encode(prompt), dtype=torch.long, device=cfg.DEVICE)
+        ids = torch.tensor(proc.tokenizer.encode(prompt), dtype=torch.long, device=self.device)
         tokens = ids.repeat(2 * P, 1)
         tokens[1::2, 1:-1] = proc.pad_id  # odd rows: unconditional branch for CFG
         embeds = m.language_model.get_input_embeddings()(tokens)
-        gen = torch.zeros((P, N), dtype=torch.int, device=cfg.DEVICE)
+        gen = torch.zeros((P, N), dtype=torch.int, device=self.device)
         past = None
         for i in range(N):
             o = m.language_model.model(inputs_embeds=embeds, use_cache=True, past_key_values=past)
@@ -340,7 +346,7 @@ class Session:
                 seeds = {k: stage_seed(seed, k) for k in cfg.SEED_STAGES}
                 t = time.perf_counter()
                 o = self._execute(cond, seeds)
-                torch.cuda.synchronize()
+                dev.synchronize(self.device)
                 log.append({"condition_id": cid, "wall_s": round(time.perf_counter() - t, 3),
                             "text": o.get("text")})
         self.manifest["warmup"] = {"reps": reps, "seed": seed, "runs": log}
@@ -348,10 +354,10 @@ class Session:
 
     def idle_baseline(self, seconds: float = 10.0) -> dict:
         """Gross GPU draw with models resident and no work. Context only (D13)."""
-        torch.cuda.synchronize()
+        dev.synchronize(self.device)
         self.meter.start("idle_baseline")
         time.sleep(seconds)
-        torch.cuda.synchronize()
+        dev.synchronize(self.device)
         raw = self.meter.stop()
         d = derive(raw)
         self.manifest["idle_baseline"] = {"seconds": seconds, **d, "raw": raw}
@@ -369,8 +375,8 @@ class Session:
         seeds = {k: stage_seed(block_seed, k) for k in cfg.SEED_STAGES}
 
         # --- window -------------------------------------------------------
-        torch.cuda.synchronize()
-        torch.cuda.reset_peak_memory_stats()
+        dev.synchronize(self.device)
+        dev.reset_peak_memory(self.device)
         self.meter.start(attempt_id)
         err, interrupted, out = None, False, {"stage_s": {}}
         try:
@@ -381,13 +387,13 @@ class Session:
             interrupted = True  # record the partial attempt, then re-raise below
         finally:
             try:
-                torch.cuda.synchronize()
+                dev.synchronize(self.device)
             except Exception:  # noqa: BLE001 - a CUDA fault must not lose the reading
                 pass
             raw = self.meter.stop()
         # --- end window ---------------------------------------------------
 
-        peak_gb = torch.cuda.max_memory_allocated() / 1e9
+        peak_gb = dev.peak_memory_bytes(self.device) / 1e9
         energy = derive(raw)
         art = self.out_dir / "artifacts" / attempt_id
         art.mkdir(parents=True)

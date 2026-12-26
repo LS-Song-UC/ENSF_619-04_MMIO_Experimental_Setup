@@ -1,0 +1,22 @@
+# Local smoke tests on an Apple Silicon Mac (MPS), Python 3.9 or later.
+# CodeCarbon and NVML are not used here: energy comes from the chip's own
+# counters (IOReport) through zeus-apple-silicon. See DECISIONS.md, D22.
+torch==2.8.0
+torchvision==0.23.0
+transformers==4.52.3   # same version as requirements-colab.txt
+accelerate
+zeus-apple-silicon==1.1.0
+soundfile
+huggingface-hub
+pillow
+psutil
+# Janus runtime deps (Janus itself is installed with --no-deps, see README)
+timm
+sentencepiece
+einops
+attrdict
+# Analysis and tests
+pandas
+numpy
+matplotlib
+pytest
