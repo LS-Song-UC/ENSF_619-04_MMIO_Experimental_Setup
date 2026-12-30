@@ -1,0 +1,112 @@
+{
+ "items": [
+  {
+   "id": "t1_chef",
+   "set": "dev",
+   "scene": "t1",
+   "line": "Give the chef the green box.",
+   "stressed": "chef",
+   "target": "Give the pirate the green box.",
+   "description": "On the left stands a chef in a white hat and white jacket. On the right stands a pirate with a black pirate hat and an eye patch. Between them are two small tables: on the left table a green box, on the right table a purple box.",
+   "audio": {
+    "path": "audio/t1_chef.wav",
+    "sha256": "d5d9e90106c321cca23bf3b563c87ac2c6985c1540a2a470e96c55cc5269c4fd",
+    "seconds": 2.63
+   },
+   "image": {
+    "path": "images/t1.png",
+    "sha256": "76dad3f34d43b4312e240e19f60500aa2c2d0fe136f5d51f66708d0e44aa9edd"
+   }
+  },
+  {
+   "id": "t1_green",
+   "set": "dev",
+   "scene": "t1",
+   "line": "Give the chef the green box.",
+   "stressed": "green",
+   "target": "Give the chef the purple box.",
+   "description": "On the left stands a chef in a white hat and white jacket. On the right stands a pirate with a black pirate hat and an eye patch. Between them are two small tables: on the left table a green box, on the right table a purple box.",
+   "audio": {
+    "path": "audio/t1_green.wav",
+    "sha256": "39b2db7cfce835d51d3ca9b8d6efaf47e0c55881a21d6c7b2ac243c4d94c3504",
+    "seconds": 2.32
+   },
+   "image": {
+    "path": "images/t1.png",
+    "sha256": "76dad3f34d43b4312e240e19f60500aa2c2d0fe136f5d51f66708d0e44aa9edd"
+   }
+  },
+  {
+   "id": "t2_nurse",
+   "set": "dev",
+   "scene": "t2",
+   "line": "Give the nurse the red umbrella.",
+   "stressed": "nurse",
+   "target": "Give the astronaut the red umbrella.",
+   "description": "On the left stands a nurse in light blue scrubs with a stethoscope. On the right stands an astronaut in a white space suit and helmet. Between them are two small tables: on the left table a closed red umbrella, on the right table a closed yellow umbrella.",
+   "audio": {
+    "path": "audio/t2_nurse.wav",
+    "sha256": "def7d30153b3e9a5799aec7c13eacc8456b17e25af3e0555eae30053864833de",
+    "seconds": 2.556
+   },
+   "image": {
+    "path": "images/t2.png",
+    "sha256": "b2d7b046d473f3cd57d76346ab9039759686ff942ed89241c565f0a631148dd2"
+   }
+  },
+  {
+   "id": "t2_red",
+   "set": "dev",
+   "scene": "t2",
+   "line": "Give the nurse the red umbrella.",
+   "stressed": "red",
+   "target": "Give the nurse the yellow umbrella.",
+   "description": "On the left stands a nurse in light blue scrubs with a stethoscope. On the right stands an astronaut in a white space suit and helmet. Between them are two small tables: on the left table a closed red umbrella, on the right table a closed yellow umbrella.",
+   "audio": {
+    "path": "audio/t2_red.wav",
+    "sha256": "0866df5c011b899fecd30011ec7b246ea5753c850c7ea7d4c6da15638aafcd5e",
+    "seconds": 2.406
+   },
+   "image": {
+    "path": "images/t2.png",
+    "sha256": "b2d7b046d473f3cd57d76346ab9039759686ff942ed89241c565f0a631148dd2"
+   }
+  },
+  {
+   "id": "t3_clown",
+   "set": "dev",
+   "scene": "t3",
+   "line": "Give the clown the blue cup.",
+   "stressed": "clown",
+   "target": "Give the farmer the blue cup.",
+   "description": "On the left stands a clown with a red nose and curly rainbow hair. On the right stands a farmer in denim overalls and a straw hat. Between them are two small tables: on the left table a blue cup, on the right table an orange cup.",
+   "audio": {
+    "path": "audio/t3_clown.wav",
+    "sha256": "5dabf44f978fcb23158abd77f090a8026ea001870c6881c62bd11269fa55dfef",
+    "seconds": 2.295
+   },
+   "image": {
+    "path": "images/t3.png",
+    "sha256": "f7f33c27484fd898eceadc2ae09da7a3c1abe502130f3e200c5e596994659511"
+   }
+  },
+  {
+   "id": "t3_blue",
+   "set": "dev",
+   "scene": "t3",
+   "line": "Give the clown the blue cup.",
+   "stressed": "blue",
+   "target": "Give the clown the orange cup.",
+   "description": "On the left stands a clown with a red nose and curly rainbow hair. On the right stands a farmer in denim overalls and a straw hat. Between them are two small tables: on the left table a blue cup, on the right table an orange cup.",
+   "audio": {
+    "path": "audio/t3_blue.wav",
+    "sha256": "01b85464953cff69e1ac777df99ab1718af761b625a03cc008652f2861ddd53f",
+    "seconds": 2.21
+   },
+   "image": {
+    "path": "images/t3.png",
+    "sha256": "f7f33c27484fd898eceadc2ae09da7a3c1abe502130f3e200c5e596994659511"
+   }
+  }
+ ]
+}

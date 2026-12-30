@@ -223,3 +223,63 @@ For each condition, `success_per_Wh` = responses with `verdict_overall = pass` Ã
 - **Unit:** the denominator is energy (Wh), not power (W). Average power alone ignores how long a request takes.
 - **Scope:** energy from errored or interrupted attempts is not included; those are reported in the attempt accounting.
 - **Limits:** if no response in a condition passes, the measure is 0 whatever the energy, so report the pass count and Wh per request beside it. Illustrations that share an answer and a block seed are the same image, so image verdicts within a block are not independent.
+
+---
+
+## Theatre task (from 2026-12-30)
+
+D1-D23 describe the cube-and-cylinder pilot in `mmio/`. The theatre task lives in `theatre/` and reuses the pilot's metering window (D8), gross energy (D13), seeds (D14), schedule and resume rules (D17), and phase separation. Where they differ, the entries below win.
+
+### D24. Task and items
+
+The typed line is always present. Which word the speaker stresses says what must change, and the photo shows the alternative. The typed prompt never states the intended meaning. Each scene and line appears with both stresses, and a pair counts only when both are right, so a fixed guess earns nothing.
+
+- One block is one item, so items replace the pilot's five repeats. The spread over blocks mixes item differences with run-to-run noise, and the paper must say so.
+- The current six items (`dev`) were used to develop the prompts. `--phase formal` refuses to start until separate `formal` items exist.
+- Every item uses take 1 of its recording, by rule.
+
+### D25. Models
+
+StresSLM (on Qwen2-Audio-7B) names the stressed word, Qwen2.5-Omni-7B answers and speaks, and FLUX.2 Klein 4B draws. Commits are pinned in `theatre/config.py`, and jobs run offline.
+
+- StresSLM's licence is CC BY-NC 4.0.
+- Articles are dropped from StresSLM's answer. This rule was chosen after seeing its output on the development clips.
+
+### D26. What each modality flag means
+
+- `speech_in`: StresSLM runs, and its word is added to Qwen's prompt as `{"stressed_word": ...}`. Qwen does not hear the clip. **The energy of speech input is therefore the energy of a separate 7B listener plus a few tokens.** The paper must not describe it as Qwen's cost of processing audio.
+- `image_in`: Qwen also receives the photo.
+- `speech_out`: Qwen speaks its whole reply.
+- `image_out`: FLUX draws Qwen's reply as it is, right or wrong, even when it is "unknown". Skipping some drawings would make the energy of image output depend on correctness.
+
+### D27. Prompts are frozen
+
+Prompt F was frozen on 2026-12-30 because its reply is one line, which is what gets spoken, not because of its score. Nine versions were tried on older scenes; D, F and one unnumbered version also ran on the current development scenes. Scenes the models fail on are kept. **This is an energy study, so reasoning errors are results.** The FLUX prompt is a general template and has no wording specific to any scene.
+
+### D28. Controls
+
+Three extra requests per item, with ids above 16 so they cannot enter the factorial analysis:
+
+| Id | Copy of | Difference |
+|---|---|---|
+| 17 | condition 5 | Qwen hears the clip itself; no StresSLM |
+| 18 | condition 13 | the same, with the photo |
+| 19 | condition 1 | the stressed word and the scene are given in writing |
+
+17 and 18 show what the separate listener costs and gains. 19 shows whether the information, rather than the modality, is what helps.
+
+### D29. Energy per stage
+
+The GPU counter is also read at stage boundaries, giving `listener_Wh`, `qwen_Wh` and `flux_Wh`. `gpu_Wh` for the whole request stays the primary outcome. Stages add a GPU synchronization at each boundary, in every condition. The counter updates in steps, so very short stages are less certain.
+
+### D30. All models stay loaded
+
+Every condition runs with all three models on the GPU, so idle draw is the same everywhere. That needs an 80 GB card. Absolute Wh therefore includes the idle draw of a GPU holding models the request may not use.
+
+### D31. Safeguards
+
+Feasibility and formal runs require an A100 with at least 75 GB. After warm-up, a run stops before collecting anything if CodeCarbon and the GPU's own counter differ by more than 15% while idle. Smoke runs may leave models out (`--skip`) so the code can be tested on a Mac.
+
+### D32. Scoring (levels still open)
+
+`auto_answer` (correct, unknown, wrong) is an exact text match and only a first pass. `score_understanding`, `score_speech` and `score_image` are filled in after the run by the user, with GPT Astra 6.3 as a second judge whose reasoning is recorded. The levels must be fixed before formal collection.

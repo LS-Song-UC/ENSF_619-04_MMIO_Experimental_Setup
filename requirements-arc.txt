@@ -1,0 +1,21 @@
+# Theatre-task runs on UCalgary ARC (Linux, NVIDIA A100 80 GB), Python 3.11.
+# Same versions as the environment the code was smoke-tested in on the Mac.
+torch==2.8.0           # PyPI wheel for Linux ships CUDA 12.8
+torchvision==0.23.0
+transformers==4.52.3   # version from the Qwen2.5-Omni model card
+diffusers==0.39.0      # has Flux2KleinPipeline and still accepts this transformers
+peft==0.22.0
+accelerate==1.16.0
+huggingface-hub==0.36.2
+tokenizers==0.21.4
+safetensors==0.8.0
+codecarbon==3.3.3
+nvidia-ml-py==13.620.70
+librosa==0.11.0
+soundfile==0.14.0
+numpy==2.4.6
+pillow==13.0.0
+# Analysis and tests
+pandas
+matplotlib
+pytest

@@ -9,3 +9,7 @@ __pycache__/
 
 # Unrelated local file
 seeded_pairs.csv
+
+# Voice recordings: copied by hand, never published
+stimuli/theatre/audio/
+slurm-*.out
