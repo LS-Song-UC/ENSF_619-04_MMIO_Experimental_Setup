@@ -92,9 +92,12 @@ class StageMeter:
             raise StageError(name, e) from e
         finally:
             dev.synchronize(self.device)
-            self.out[f"t_{name}_s"] = time.perf_counter() - t
+            self.add(f"t_{name}_s", time.perf_counter() - t)
             mj = self.apple.end_window("stage_" + name).gpu_mj if self.apple else self.meter.nvml_energy_mJ() - e0
-            self.out[f"{name}_Wh"] = mj / 3.6e6
+            self.add(f"{name}_Wh", mj / 3.6e6)
+
+    def add(self, key, value):
+        self.out[key] = self.out.get(key, 0.0) + value  # summed over the requests of a group
 
 
 class Session:
@@ -214,9 +217,9 @@ class Session:
         return prompt, im
 
     @torch.inference_mode()
-    def _execute(self, item, cond, mode, seeds, out) -> None:
+    def _execute(self, item, cond, mode, seeds, out, sm=None) -> None:
         """Everything inside the measured window. Fills `out` so a failed request keeps its partial results."""
-        sm = StageMeter(self.meter, self.device)
+        sm = sm or StageMeter(self.meter, self.device)
         out["stages"] = sm.out
         word = item["stressed"] if mode == "written" else None
         if cond.speech_in and mode == "main":
@@ -244,6 +247,7 @@ class Session:
         dev.synchronize(self.device)
         self.meter.start("meter_setup")  # the first window also pays for CodeCarbon's own setup: discard it
         self.meter.stop()
+        self.manifest["hardware"]["meter"] = self.meter.describe()  # CodeCarbon lists its hardware only after a window
         self.meter.start("idle")
         time.sleep(seconds)
         raw = self.meter.stop()
@@ -257,12 +261,16 @@ class Session:
         self.n += 1
         attempt = f"{self.session_id}-a{self.n:03d}"
         seeds = {k: stage_seed(block_seed, k) for k in cfg.SEED_STAGES}
+        group, answers = cfg.GROUP_SIZES.get(request_id, 1), set()
         out, err, interrupted = {}, None, False
+        stages = StageMeter(self.meter, self.device)
         dev.synchronize(self.device)
         dev.reset_peak_memory(self.device)
         self.meter.start(attempt)
         try:
-            self._execute(item, cond, mode, seeds, out)
+            for _ in range(group):  # identical requests, same seeds; outputs of the last one are kept
+                self._execute(item, cond, mode, seeds, out, stages)
+                answers.add(out["answer"])
         except StageError as e:
             err = e
         except KeyboardInterrupt:
@@ -289,18 +297,18 @@ class Session:
             (art / "error.txt").write_text(err.tb + "\n" + "".join(traceback.format_exception(err)))
         row = {
             "phase": phase, "session_id": self.session_id, "attempt_id": attempt, "retry_of": retry_of,
-            "block": block, "position": position, "group_size": 1, "condition_id": request_id, "mode": mode,
+            "block": block, "position": position, "group_size": group, "condition_id": request_id, "mode": mode,
             **cond.flags(), "item": item["id"], "scene": item["scene"], "stressed": item["stressed"],
             "target": item["target"], "order_seed": order_seed, "block_seed": block_seed,
             "status": "interrupted" if interrupted else "error" if err else "ok",
             "error_stage": err.stage if err else None,
             "error": str(err) if err else "KeyboardInterrupt" if interrupted else None,
             **derive(raw), **out.get("stages", {}),
-            "peak_gpu_mem_GB": round(dev.peak_memory_bytes(self.device) / 1e9, 2),
+            "distinct_answers": len(answers), "peak_gpu_mem_GB": round(dev.peak_memory_bytes(self.device) / 1e9, 2),
             **{k: out.get(k) for k in ("listener_raw", "heard", "input_tokens", "text_tokens", "text_truncated",
                                        "answer", "image_prompt")},
             "audio_duration_s": len(out["speech"]) / cfg.AUDIO_OUT_RATE if "speech" in out else None, **paths,
-            **records.initial_scores(cond, out, item["target"]),
+            **records.initial_scores(cond, out, item),
         }
         records.append_row(self.out_dir / "trials.csv", row)
         records.append_jsonl(self.out_dir / "telemetry_raw.jsonl", {"attempt_id": attempt, "request_id": request_id, **raw})

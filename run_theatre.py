@@ -110,11 +110,13 @@ def main() -> int:
         sch.save_plan(a.run_dir, plan)
         hw = m["hardware"]["meter"]
         print(f"session {s.session_id}\nGPU {hw['torch_device_name']}  models {m['gpu_mem_after_load_GB']} GB  "
-              f"load {m['load_s']}\nmeter match: nvml={hw.get('device_match_torch_nvml')} "
-              f"codecarbon={hw.get('device_match_codecarbon')} {hw.get('codecarbon_hardware')}", flush=True)
+              f"load {m['load_s']}", flush=True)
         s.warmup(items[0])
         idle = s.idle_baseline(a.idle_s)
         print(f"idle: {idle['mean_gpu_W'] or float('nan'):.1f} W", flush=True)
+        hw = m["hardware"]["meter"]
+        print(f"meter match: nvml={hw.get('device_match_torch_nvml')} codecarbon={hw.get('device_match_codecarbon')} "
+              f"{hw.get('codecarbon_hardware')}", flush=True)
         check_meter(idle, a.phase)
 
         failures = 0
@@ -129,9 +131,10 @@ def main() -> int:
                 tries += 1
                 ok = sch.is_success(r)
                 mode, cond = resolve(slot.condition_id)
-                stages = " ".join(f"{k}={r[k + '_Wh']:.4f}" for k in ("listener", "qwen", "flux") if r.get(k + "_Wh"))
-                print(f"b{slot.block} p{slot.position:<2} r{slot.condition_id:<2} {mode:7} {cond.label():24} {r['status']:5} "
-                      f"{r['elapsed_s']:6.2f} s {r['gpu_Wh'] or float('nan'):.4f} Wh [{stages}] {r['auto_answer']}: "
+                g = r["group_size"]  # shown per request
+                stages = " ".join(f"{k}={r[k + '_Wh'] / g:.4f}" for k in ("listener", "qwen", "flux") if r.get(k + "_Wh"))
+                print(f"b{slot.block} p{slot.position:<2} r{slot.condition_id:<2} {mode:7} {cond.label():24} {r['status']:5} x{g:<2} "
+                      f"{r['elapsed_s'] / g:6.2f} s {(r['gpu_Wh'] or float('nan')) / g:.4f} Wh [{stages}] {r['auto_answer']}: "
                       f"{r['answer'] or r['error']!r}", flush=True)
                 failures = 0 if ok else failures + 1
                 if failures >= shared.MAX_CONSECUTIVE_ERRORS:

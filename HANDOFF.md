@@ -1,6 +1,16 @@
-# Handoff: 2026-12-30
+# Handoff: 2027-01-01
 
-**Next action: submit the first energy job on ARC.** `README.md` still describes the old cube task; the theatre task's rules are in `DECISIONS.md`, D24-D32.
+`README.md` still describes the old cube task; the theatre task's rules are in `DECISIONS.md`, D24-D35.
+
+## First ARC run: done (job 52407732, 2026-12-31)
+
+114/114 requests valid. Energy readings are usable. Main pattern in the answers (6 development items, so only a pattern): speech alone makes Qwen change the right part but invent the replacement; with the photo it uses a real replacement but always swaps the person, whatever was stressed. Details in `DECISIONS.md` D33-D35.
+
+Since then: short requests are measured in groups, the meter label is fixed, and answers are scored by part. Smoke-tested on the Mac; **not yet run on ARC**.
+
+**Next:** rerun on ARC to check grouping; settle the remaining drafts in `SCORING.md`; then decide repeats and make the formal items (balanced between person and colour stresses).
+
+Settings changed, so the rerun needs a new folder: `sbatch --export=ALL,RUN_DIR=runs/theatre_feasibility2 slurm/theatre.slurm`, after repeating the rsync below.
 
 ## Submit on ARC
 
@@ -31,8 +41,6 @@ This runs 6 development items x 19 requests = 114 requests, then writes `runs/th
 - `not_in_stages_Wh` is small;
 - repeated conditions have a spread that is small next to the effects;
 - a few answers, voices and pictures look right.
-
-**Not yet tested, because the Mac cannot:** all three models loaded together, anything on CUDA, CodeCarbon 3.3.3 with an NVIDIA GPU, the two-hour limit, and `setup_arc.sh` itself. That `gpu-a100` cards have 80 GB comes from ARC's guide; the job stops by itself on a 40 GB card.
 
 **Smoke tests on the Mac, 2026-12-30** (one item; the energy is only a code check):
 - Qwen + FLUX: 6/6 requests passed.
@@ -122,7 +130,7 @@ StresSLM named a stressed word in all 4 neutral clips, so it cannot report "no s
 
 ## Open decisions
 
-1. **Scoring levels.** Draft: 0-4 for understanding, 0-2 each for speech and image. Fix them, and the judge prompt, before formal collection.
+1. **Scoring.** The two-part answer score is agreed. The speech and picture scales and the judge prompt in `SCORING.md` are still drafts; fix them before formal collection.
 2. **Formal items.** Draft: 5 new scenes x 2 stresses. They need new recordings and pictures, with alternatives nobody can guess. The development items must not be reused.
 3. **Repeats.** Items replace repeated blocks. Decide after feasibility whether each item also needs repeats.
 4. **Alberta factor (D12).** Formal runs fall in 2027, when ECCC designates 346 g CO2e/kWh instead of 438. Decide which is primary.
@@ -143,8 +151,8 @@ StresSLM named a stressed word in all 4 neutral clips, so it cannot report "no s
 ## Repo state
 
 - PR #1 is merged into `main` on GitHub. Local `main` is 3 commits behind.
-- Branch `mac-pilot-explicit-prompt` holds the theatre pipeline, committed and pushed on 2026-12-30. Not yet in `main`.
-- All 32 tests pass.
+- Branch `mac-pilot-explicit-prompt` holds the theatre pipeline, committed and pushed, last on 2027-01-01. Not yet in `main`.
+- All 42 tests pass.
 
 ## Carried over from the old pilot
 

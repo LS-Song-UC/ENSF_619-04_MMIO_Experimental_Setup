@@ -283,3 +283,18 @@ Feasibility and formal runs require an A100 with at least 75 GB. After warm-up, 
 ### D32. Scoring (levels still open)
 
 `auto_answer` (correct, unknown, wrong) is an exact text match and only a first pass. `score_understanding`, `score_speech` and `score_image` are filled in after the run by the user, with GPT Astra 6.3 as a second judge whose reasoning is recorded. The levels must be fixed before formal collection.
+
+### D33. Grouped requests (2027-01-01)
+
+On the A100 the energy counter moves in steps of about 0.0045 Wh, seen in job 52407732 and as large as one condition-1 request. Short requests are therefore repeated back to back inside one window until it lasts about 3 s (`GROUP_SIZES` in `theatre/config.py`), and energy is reported per request. Requests in a group are identical, with the same seeds. `distinct_answers` records whether their answers really matched. The paper must say that short requests were measured in groups.
+
+### D34. First ARC run (job 52407732, 2026-12-31, development items)
+
+- 114/114 valid on an 80 GB A100 PCIe. The three models take 55.2 GB, idle draw is 73 W, and the whole job took about 7 minutes. The voice crash seen on the Mac did not occur.
+- `codecarbon=None` in that log was a reporting bug: CodeCarbon 3.3.3 lists its hardware only after its first window. Fixed.
+- CPU energy on that node is a load-based estimate, because its CPU counters are not readable. Use GPU energy.
+- The energy added by speech or image input depends on the reply: without them Qwen says only "unknown", which is quick to speak. Compare input costs with speech output off, or report reply length beside them.
+
+### D35. Scoring by part (agreed 2027-01-01)
+
+Replaces `score_understanding` in D32 with two questions: was the stressed part changed, and is the replacement really in the scene? See `SCORING.md`. **Chosen after seeing the development answers**, which the paper must disclose. In job 52407732: speech alone followed the stress in 5/6 items with no real alternative; any condition with the photo always swapped the person (3/6, 0/3 pairs) and always used a real alternative.

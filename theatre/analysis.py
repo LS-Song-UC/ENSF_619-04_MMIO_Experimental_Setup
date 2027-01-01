@@ -14,7 +14,8 @@ from mmio import analysis as base
 from mmio.conditions import ALL_CONDITIONS, FLAG_NAMES
 
 NUMERIC = ["block", "position", "group_size", "condition_id", *FLAG_NAMES, "elapsed_s", "gpu_Wh", "nvml_gpu_Wh",
-           "combined_Wh", "listener_Wh", "qwen_Wh", "flux_Wh", "input_tokens", "text_tokens", "audio_duration_s"]
+           "combined_Wh", "listener_Wh", "qwen_Wh", "flux_Wh", "input_tokens", "text_tokens", "audio_duration_s",
+           "auto_follows_stress", "auto_real_alternative"]
 STAGES = ("listener_Wh", "qwen_Wh", "flux_Wh")
 COMPARISONS = [  # (a, b, meaning of E[a] - E[b])
     (5, 17, "separate listener vs. Qwen hearing the clip itself, no photo"),
@@ -50,21 +51,30 @@ def pairs_right(o: pd.DataFrame) -> tuple:
     return int((g.apply(lambda a: (a == "correct").all()) & full).sum()), int(full.sum())
 
 
+def stress_pairs(o: pd.DataFrame) -> str:
+    """Scenes where the stressed part changed for both stresses. Always changing the same part scores 0."""
+    both = o.groupby("scene").filter(lambda g: g["stressed"].nunique() == 2)
+    ok = both.groupby("scene")["auto_follows_stress"].apply(lambda s: bool((s == 1).all()))
+    return f"{int(ok.sum())}/{len(ok)}"
+
+
 def summarize(obs: pd.DataFrame) -> pd.DataFrame:
     rows = []
     for rid, o in obs.groupby("condition_id"):
         got, full = pairs_right(o)
-        e, a = o["E_Wh"], o["auto_answer"]
+        e, a, g = o["E_Wh"], o["auto_answer"], o["group_size"]
+        stages = o[list(STAGES)].div(g, axis=0)
         rows.append({
             "request_id": int(rid), "mode": o["mode"].iloc[0],
-            "enabled": "+".join(f for f in FLAG_NAMES if o[f].iloc[0] == 1) or "typed only", "n": len(o),
-            "mean_Wh": e.mean(), "sd_Wh": e.std(ddof=1), "mean_s": o["elapsed_s"].mean(),
-            **{s: o[s].mean() for s in STAGES},
-            "not_in_stages_Wh": (e - o[list(STAGES)].sum(axis=1)).mean(),
+            "enabled": "+".join(f for f in FLAG_NAMES if o[f].iloc[0] == 1) or "typed only", "n": len(o), "group": int(g.iloc[0]),
+            "mean_Wh": e.mean(), "sd_Wh": e.std(ddof=1), "mean_s": (o["elapsed_s"] / g).mean(),
+            **{s: stages[s].mean() for s in STAGES},
+            "not_in_stages_Wh": (e - stages.sum(axis=1)).mean(),
             "nvml_over_cc": (o["nvml_gpu_Wh"] / o["gpu_Wh"]).mean(),
             "correct": int((a == "correct").sum()), "unknown": int((a == "unknown").sum()),
             "wrong": int((a == "wrong").sum()), "pairs_right": f"{got}/{full}",
-            "correct_per_Wh": (a == "correct").sum() / e.sum(),
+            "follows_stress": int((o["auto_follows_stress"] == 1).sum()), "stress_pairs": stress_pairs(o),
+            "real_alternative": int((o["auto_real_alternative"] == 1).sum()),
         })
     return pd.DataFrame(rows)
 
@@ -107,7 +117,7 @@ def run(root: Path, out: Path, phase: str | None = None) -> pd.DataFrame:
     if phase != "formal":
         text.append(f"> **{phase.upper()} DATA, NOT RESULTS.** These items were used to develop the prompts.")
     text.append("Attempts: " + ", ".join(f"{k}={v}" for k, v in base.attempt_accounting(df).items()))
-    text.append("`correct`, `unknown` and `wrong` come from exact text matching and are not the final scores. "
+    text.append("Answer columns are an automatic first pass, not the final scores (see SCORING.md). "
                 "Blocks are items, so SDs include differences between items.")
     for name, t in tables.items():
         if not t.empty:

@@ -6,10 +6,11 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
-#SBATCH --time=02:00:00
+#SBATCH --time=00:30:00
 #SBATCH --output=slurm-%x-%j.out
 # Submit from the repository root:   sbatch slurm/theatre.slurm
 # Resubmit the same command to continue after a time limit or failure; finished requests are kept.
+# 30 minutes suits 6 items (114 requests took about 7 minutes before grouping); raise it for more items.
 # Needs a whole 80 GB A100. The run stops by itself on a 40 GB or split card.
 set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"

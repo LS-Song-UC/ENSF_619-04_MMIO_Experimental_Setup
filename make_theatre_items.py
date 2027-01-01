@@ -26,6 +26,7 @@ for scene, it in ITEMS.items():
         out.append({
             "id": f"{scene}_{word}", "set": "dev", "scene": scene, "line": it["line"], "stressed": word,
             "target": truth(scene, word)["result"], "description": it["scene"],
+            "person": list(it["who"]), "object": list(it["what"]),
             "audio": {"path": f"audio/{clip.name}", "sha256": sha256(clip), "seconds": round(len(x) / cfg.AUDIO_IN_RATE, 3)},
             "image": {"path": f"images/{image.name}", "sha256": sha256(image)},
         })

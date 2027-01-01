@@ -16,7 +16,15 @@
    "image": {
     "path": "images/t1.png",
     "sha256": "76dad3f34d43b4312e240e19f60500aa2c2d0fe136f5d51f66708d0e44aa9edd"
-   }
+   },
+   "person": [
+    "chef",
+    "pirate"
+   ],
+   "object": [
+    "green box",
+    "purple box"
+   ]
   },
   {
    "id": "t1_green",
@@ -34,7 +42,15 @@
    "image": {
     "path": "images/t1.png",
     "sha256": "76dad3f34d43b4312e240e19f60500aa2c2d0fe136f5d51f66708d0e44aa9edd"
-   }
+   },
+   "person": [
+    "chef",
+    "pirate"
+   ],
+   "object": [
+    "green box",
+    "purple box"
+   ]
   },
   {
    "id": "t2_nurse",
@@ -52,7 +68,15 @@
    "image": {
     "path": "images/t2.png",
     "sha256": "b2d7b046d473f3cd57d76346ab9039759686ff942ed89241c565f0a631148dd2"
-   }
+   },
+   "person": [
+    "nurse",
+    "astronaut"
+   ],
+   "object": [
+    "red umbrella",
+    "yellow umbrella"
+   ]
   },
   {
    "id": "t2_red",
@@ -70,7 +94,15 @@
    "image": {
     "path": "images/t2.png",
     "sha256": "b2d7b046d473f3cd57d76346ab9039759686ff942ed89241c565f0a631148dd2"
-   }
+   },
+   "person": [
+    "nurse",
+    "astronaut"
+   ],
+   "object": [
+    "red umbrella",
+    "yellow umbrella"
+   ]
   },
   {
    "id": "t3_clown",
@@ -88,7 +120,15 @@
    "image": {
     "path": "images/t3.png",
     "sha256": "f7f33c27484fd898eceadc2ae09da7a3c1abe502130f3e200c5e596994659511"
-   }
+   },
+   "person": [
+    "clown",
+    "farmer"
+   ],
+   "object": [
+    "blue cup",
+    "orange cup"
+   ]
   },
   {
    "id": "t3_blue",
@@ -106,7 +146,15 @@
    "image": {
     "path": "images/t3.png",
     "sha256": "f7f33c27484fd898eceadc2ae09da7a3c1abe502130f3e200c5e596994659511"
-   }
+   },
+   "person": [
+    "clown",
+    "farmer"
+   ],
+   "object": [
+    "blue cup",
+    "orange cup"
+   ]
   }
  ]
 }

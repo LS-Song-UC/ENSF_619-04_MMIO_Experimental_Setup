@@ -10,7 +10,7 @@ from mmio import schedule as sch
 from mmio.conditions import Condition
 from theatre import analysis, records
 from theatre import config as cfg
-from theatre.items import grade_answer
+from theatre.items import grade_answer, score_parts
 
 ITEMS = json.loads(cfg.ITEMS_FILE.read_text())["items"]
 IDLE = {"mean_gpu_W": 50.0, "gpu_Wh": 0.14, "nvml_gpu_Wh": 0.14}
@@ -42,6 +42,17 @@ def test_grading(answer, grade):
     assert grade_answer(answer, "Give the pirate the green box.") == grade
 
 
+@pytest.mark.parametrize("answer, changed, follows, real", [  # item: stress on "green" in "Give the chef the green box."
+    ("Give the chef the purple box.", "object", 1, 1), ("Give the chef the red box.", "object", 1, 0),
+    ("Give the pirate the green box.", "person", 0, 1), ("Give the waiter the green box.", "person", 0, 0),
+    ("Give the green box to the pirate.", "person", 0, 1), ("Give the green box to the chef.", "none", 0, 0),
+    ("Give the chef the box.", "dropped", 0, 0), ("Give the pirate the purple box.", "both", 0, 1),
+    ("unknown.", "unknown", None, None), ("I am not sure what you mean.", "unclear", None, None)])
+def test_scoring_by_part(answer, changed, follows, real):
+    item = next(i for i in ITEMS if i["id"] == "t1_green")
+    assert list(score_parts(answer, item).values()) == [changed, follows, real]
+
+
 @pytest.fixture
 def run(monkeypatch, tmp_path):
     """Run the real collection loop; valid(n) says whether attempt n gives an energy reading."""
@@ -67,11 +78,12 @@ def run(monkeypatch, tmp_path):
             calls.append((k["block"], k["position"]))
             ok, (mode, c) = state["valid"](len(calls)), resolve(rid)
             base = 0.1 + 0.02 * c.speech_in * (mode == "main") + 0.01 * c.image_in + 0.2 * c.speech_out + 0.3 * c.image_out
-            right = c.speech_in and c.image_in
-            row = {**k, "session_id": "s", "attempt_id": f"a{len(calls)}", "group_size": 1, "condition_id": rid,
+            right, g = c.speech_in and c.image_in, cfg.GROUP_SIZES.get(rid, 1)
+            row = {**k, "session_id": "s", "attempt_id": f"a{len(calls)}", "group_size": g, "condition_id": rid,
                    "mode": mode, **c.flags(), "item": item["id"], "scene": item["scene"], "stressed": item["stressed"],
-                   "status": "ok", "telemetry_valid": ok, "gpu_Wh": base if ok else None, "nvml_gpu_Wh": base,
-                   "elapsed_s": 1.0, "qwen_Wh": 0.1, "answer": "x", "auto_answer": "correct" if right else "wrong"}
+                   "status": "ok", "telemetry_valid": ok, "gpu_Wh": base * g if ok else None, "nvml_gpu_Wh": base * g,
+                   "elapsed_s": 1.0 * g, "qwen_Wh": base * g, "answer": "x", "auto_follows_stress": int(right),
+                   "auto_answer": "correct" if right else "wrong"}
             records.append_row(self.f, row)
             return {**row, "error": None}
 
@@ -139,5 +151,8 @@ def test_analysis_recovers_effects_and_keeps_controls_out(run):
     c = pd.read_csv(run.dir / "out/controls.csv").set_index("comparison")["mean_Wh"]
     assert c["E5 - E17"] == pytest.approx(0.02)
     t = pd.read_csv(run.dir / "out/requests.csv").set_index("request_id")
+    assert t.loc[1, "group"] == 34 and t.loc[1, "mean_Wh"] == pytest.approx(0.1)
+    assert t["mean_s"].tolist() == pytest.approx([1.0] * 19) and t["not_in_stages_Wh"].abs().max() < 1e-9
+    assert t.loc[13, "stress_pairs"] == "3/3" and t.loc[9, "stress_pairs"] == "0/3"
     assert t.loc[13, "pairs_right"] == "3/3" and t.loc[5, "pairs_right"] == "0/3"
     assert "NOT RESULTS" in (run.dir / "out/report.md").read_text()

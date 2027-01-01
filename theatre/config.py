@@ -55,6 +55,10 @@ CONTROLS = {
 }
 REQUEST_IDS = tuple(range(1, 17)) + tuple(CONTROLS)
 
+# Identical requests per measured window. The A100's energy counter moves in steps of about 0.0045 Wh, as much as one
+# condition-1 request uses, so short requests repeat until a window lasts about 3 s (times from job 52407732).
+GROUP_SIZES = {1: 34, 2: 2, 3: 4, 4: 2, 5: 8, 7: 3, 9: 6, 11: 3, 13: 4, 15: 3, 17: 12, 18: 5, 19: 15}  # others: 1
+
 ORDER_SEED, GENERATION_SEED = 61911, 61912
 SEED_STAGES = {"qwen": 0, "flux": 1}
 GPU_NAME, MIN_GPU_BYTES = "A100", 75e9  # all three models stay loaded: needs the 80 GB card
