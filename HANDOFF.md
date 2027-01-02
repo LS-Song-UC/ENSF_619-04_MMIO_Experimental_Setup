@@ -1,6 +1,6 @@
 # Handoff: 2027-01-01
 
-`README.md` still describes the old cube task; the theatre task's rules are in `DECISIONS.md`, D24-D37.
+`README.md` still describes the old cube task; the theatre task's rules are in `DECISIONS.md`, D24-D39.
 
 ## Where things stand
 
@@ -10,8 +10,11 @@ The 10 formal items are built (5 scenes x 2 stresses, recorded with noise cancel
 
 **Next:**
 1. rsync as below, then on ARC: `sbatch --time=01:30:00 --export=ALL,PHASE=formal slurm/theatre.slurm` (570 requests, one job, one GPU).
-2. Copy `runs/theatre_formal` back to the Mac. Check energy validity first, then score with `SCORING.md`.
-3. Still to build: a scoring sheet that hides the condition number, and the judge step.
+2. Copy `runs/theatre_formal` back to the Mac and check that the energy readings are valid. **The log and `analysis/report.md` show answers by condition, so the user should not read them before scoring.**
+3. Score, in this order (details in `score_theatre.py`):
+   - `.venv/bin/python score_theatre.py prepare runs/theatre_formal`, then open `runs/theatre_formal/scoring/index.html` in Chrome;
+   - `.venv/bin/python score_theatre.py judge runs/theatre_formal` (needs `OPENAI_API_KEY`; tested only with a fake reply, never against the real API);
+   - `.venv/bin/python score_theatre.py merge runs/theatre_formal --scores ~/Downloads/scores_XXXX.json`
 
 ## Submit on ARC
 
@@ -150,7 +153,7 @@ StresSLM named a stressed word in all 4 neutral clips, so it cannot report "no s
 
 - PR #1 is merged into `main` on GitHub. Local `main` is 3 commits behind.
 - Branch `mac-pilot-explicit-prompt` holds the theatre pipeline, committed and pushed, last on 2027-01-01. Not yet in `main`.
-- All 45 tests pass.
+- All 51 tests pass.
 
 ## Carried over from the old pilot
 

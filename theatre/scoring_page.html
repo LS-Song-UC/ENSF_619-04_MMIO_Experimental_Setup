@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blind scoring</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f5f2;--card:#fff;--ink:#1d1d1b;--mute:#66645e;--line:#d9d6cf;--on:#1f5fbf;--ontext:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#1b1b1a;--card:#262624;--ink:#f0eee9;--mute:#aaa79f;--line:#45433f;--on:#7fb0ff;--ontext:#111}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+.mute{color:var(--mute);font-size:15px}.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px}
+.answer{font-size:23px;font-weight:600;margin:6px 0 18px}dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:0 0 18px}
+dt{color:var(--mute)}dd{margin:0}fieldset{border:0;padding:0;margin:0 0 16px}legend{padding:0;margin-bottom:6px;font-weight:600}
+button{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:9px 15px;cursor:pointer}
+button:hover{border-color:var(--on)}button:focus-visible,input:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+button[aria-pressed=true]{background:var(--on);color:var(--ontext);border-color:var(--on)}button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap}.col button{width:100%;text-align:left;margin-bottom:8px}
+img{display:block;width:100%;max-width:460px;margin:0 auto 16px;border-radius:6px;background:#fff}audio{width:100%;margin-bottom:14px}
+input{font:inherit;width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit}
+nav{display:flex;gap:8px;margin-top:16px;justify-content:space-between;flex-wrap:wrap}kbd{font:inherit;opacity:.7}
+progress{width:100%;height:8px;accent-color:var(--on)}
+</style></head><body><main>
+<header><div><strong id="where"></strong><div class="mute" id="count"></div></div><button id="save">Save scores to a file</button></header>
+<progress id="bar"></progress>
+<section class="card" id="card" style="margin-top:14px"></section>
+<nav><button id="prev">← Back</button><button id="todo">Next unscored</button><button id="next">Next →</button></nav>
+<p class="mute">Scores are kept in this browser as you go. Save to a file when you stop, and again when you finish. Keys: number keys choose, arrows move.</p>
+</main><script>
+const D=/*DATA*/null,C=D.cards,K="scores_"+D.set_id,S=JSON.parse(localStorage.getItem(K)||"{}");
+const draft={},played=new Set();let i=0;const $=x=>document.getElementById(x);
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const NAME={text:"Written answers",speech:"Voice clips",image:"Pictures"};
+const OPT={speech:["Cannot be understood, or silent","Understandable, but a word is wrong, missing or unclear","Every word matches and is clear"],
+image:["Wrong person","Right person, but the object or its colour is wrong, or it is unclear who gets it","Right person, with the right object in the right colour"]};
+const done=c=>!!S[c.id];
+function store(){localStorage.setItem(K,JSON.stringify(S))}
+function put(c,v){S[c.id]={...v,note:(S[c.id]||draft[c.id]||{}).note||""};delete draft[c.id];store();draw()}
+function choice(c,label,n,pressed,act,off){const b=el("button",{type:"button",disabled:!!off,onclick:act},`${n}  `,label);b.setAttribute("aria-pressed",pressed);b.dataset.key=n;return b}
+function draw(){const c=C[i],s=S[c.id]||draft[c.id]||{},box=$("card"),same=C.filter(x=>x.kind===c.kind);box.replaceChildren();
+$("where").textContent=`${NAME[c.kind]}: ${same.indexOf(c)+1} of ${same.length}`;const n=C.filter(done).length;
+$("count").textContent=`${n} of ${C.length} scored${done(c)?" · this one is scored":""}`;$("bar").max=C.length;$("bar").value=n;
+if(c.kind==="text"){const dl=el("dl");for(const[a,b]of[["Line",c.line],["Stressed word",c.stressed],["People",c.person.join(", ")],["Objects",c.object.join(", ")]])dl.append(el("dt",{textContent:a}),el("dd",{textContent:b}));
+box.append(dl,el("div",{className:"mute",textContent:"Qwen's answer"}),el("div",{className:"answer",textContent:c.answer}));
+const set=(k,v)=>{const t={outcome:"answered",follows_stress:null,real_alternative:null,...s,[k]:v};t.outcome="answered";
+if(t.follows_stress!==null&&t.real_alternative!==null)put(c,t);else{delete S[c.id];store();draft[c.id]=t;draw()}};
+const q=(title,k,a,b)=>{const f=el("fieldset",{},el("legend",{textContent:title}));f.append(el("div",{className:"row"},choice(c,"Yes",a,s[k]===1,()=>set(k,1)),choice(c,"No",b,s[k]===0,()=>set(k,0))));return f};
+box.append(q("A. Was only the stressed part swapped?","follows_stress",1,2),q("B. Is everything swapped in really among the options above? (No if nothing was swapped)","real_alternative",3,4));
+box.append(el("fieldset",{},el("legend",{textContent:"Or:"}),choice(c,"The answer says it does not know",5,s.outcome==="unknown",()=>put(c,{outcome:"unknown",follows_stress:null,real_alternative:null}))));
+}else{if(c.kind==="speech"){const a=el("audio",{controls:true,src:c.file});a.onended=()=>{if(!played.has(c.id)){played.add(c.id);draw()}};box.append(a)}
+else box.append(el("img",{src:c.file,alt:"Picture to score"}));
+const hide=c.kind==="speech"&&!played.has(c.id)&&!done(c);
+box.append(el("div",{className:"mute",textContent:hide?"Listen to the end first. The text appears afterwards.":"Qwen's text, which this should match"}),el("div",{className:"answer",textContent:hide?"…":c.answer}));
+const col=el("div",{className:"col"});OPT[c.kind].forEach((t,n)=>col.append(choice(c,t,n,s.score===n,()=>put(c,{score:n}),hide)));box.append(col)}
+const note=el("input",{value:s.note||"",placeholder:"Note (optional)"});note.setAttribute("aria-label","Note");
+note.oninput=()=>{if(S[c.id]){S[c.id].note=note.value;store()}else(draft[c.id]??={}).note=note.value};box.append(note);
+$("prev").disabled=i===0;$("next").disabled=i===C.length-1;$("todo").disabled=n===C.length}
+const go=n=>{i=Math.max(0,Math.min(C.length-1,n));draw()};
+$("prev").onclick=()=>go(i-1);$("next").onclick=()=>go(i+1);
+$("todo").onclick=()=>{for(let k=1;k<=C.length;k++){const j=(i+k)%C.length;if(!done(C[j]))return go(j)}};
+$("save").onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify({set_id:D.set_id,saved:new Date().toISOString(),scores:S},null,1)],{type:"application/json"}));
+const a=el("a",{href:u,download:`scores_${D.set_id}.json`});a.click();setTimeout(()=>URL.revokeObjectURL(u),1e3)};
+addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||e.metaKey||e.ctrlKey||e.altKey)return;
+if(e.key==="ArrowRight")go(i+1);else if(e.key==="ArrowLeft")go(i-1);else{const b=document.querySelector(`[data-key="${e.key}"]`);if(b&&!b.disabled)b.click()}});
+const f=C.findIndex(c=>!done(c));go(f<0?0:f);
+</script></body></html>

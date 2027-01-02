@@ -319,3 +319,10 @@ Five new scenes x 2 stresses = 10 items, each repeated 3 times: 30 blocks, 570 r
 - 20 clips, one speaker, 10 lines x 2 takes. All were checked for file names, words, clipping and noise, using a speech-to-text model that is not part of the study. None was damaged, so **take 1 is used for all 10 items**.
 - **The user recorded them with noise cancellation**, so the gaps are digitally silent. The development clips have normal room noise. The paper must state this; results may not carry over to noisy rooms.
 - `SCORING.md` is final. It was agreed before any formal data was collected.
+
+### D39. How scoring is carried out (2027-01-01, before any formal data)
+
+- **Identical outputs are scored once** and the score applies to every request that produced them: answers by item and text, audio and pictures by file content. Report how many distinct outputs were scored as well as how many requests they cover.
+- **Blinding:** the page shows random ids, no condition, no automatic score and no target answer. It cannot hide everything: an invented alternative, for example, hints that there was no photo. The text of a voice clip appears only after the clip has played.
+- **Judge:** `gpt-6.3-astra` through the OpenAI Responses API, one separate call per distinct answer, with the prompt from `SCORING.md` and a fixed output format. Only the line, options and answer are sent. Prompt, reasoning and returned model name are saved in `judge.jsonl`.
+- **Agreement** is counted per distinct answer, with Cohen's kappa. It is undefined when everything gets the same score. The user's scores decide.
