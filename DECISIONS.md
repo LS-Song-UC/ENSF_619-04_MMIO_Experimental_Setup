@@ -223,3 +223,99 @@ For each condition, `success_per_Wh` = responses with `verdict_overall = pass` Ã
 - **Unit:** the denominator is energy (Wh), not power (W). Average power alone ignores how long a request takes.
 - **Scope:** energy from errored or interrupted attempts is not included; those are reported in the attempt accounting.
 - **Limits:** if no response in a condition passes, the measure is 0 whatever the energy, so report the pass count and Wh per request beside it. Illustrations that share an answer and a block seed are the same image, so image verdicts within a block are not independent.
+
+---
+
+## Theatre task (from 2026-12-30)
+
+D1-D23 describe the cube-and-cylinder pilot in `mmio/`. The theatre task lives in `theatre/` and reuses the pilot's metering window (D8), gross energy (D13), seeds (D14), schedule and resume rules (D17), and phase separation. Where they differ, the entries below win.
+
+### D24. Task and items
+
+The typed line is always present. Which word the speaker stresses says what must change, and the photo shows the alternative. The typed prompt never states the intended meaning. Each scene and line appears with both stresses, and a pair counts only when both are right, so a fixed guess earns nothing.
+
+- One block is one item, so items replace the pilot's five repeats. The spread over blocks mixes item differences with run-to-run noise, and the paper must say so.
+- The current six items (`dev`) were used to develop the prompts. `--phase formal` refuses to start until separate `formal` items exist.
+- Every item uses take 1 of its recording, by rule.
+
+### D25. Models
+
+StresSLM (on Qwen2-Audio-7B) names the stressed word, Qwen2.5-Omni-7B answers and speaks, and FLUX.2 Klein 4B draws. Commits are pinned in `theatre/config.py`, and jobs run offline.
+
+- StresSLM's licence is CC BY-NC 4.0.
+- Articles are dropped from StresSLM's answer. This rule was chosen after seeing its output on the development clips.
+
+### D26. What each modality flag means
+
+- `speech_in`: StresSLM runs, and its word is added to Qwen's prompt as `{"stressed_word": ...}`. Qwen does not hear the clip. **The energy of speech input is therefore the energy of a separate 7B listener plus a few tokens.** The paper must not describe it as Qwen's cost of processing audio.
+- `image_in`: Qwen also receives the photo.
+- `speech_out`: Qwen speaks its whole reply.
+- `image_out`: FLUX draws Qwen's reply as it is, right or wrong, even when it is "unknown". Skipping some drawings would make the energy of image output depend on correctness.
+
+### D27. Prompts are frozen
+
+Prompt F was frozen on 2026-12-30 because its reply is one line, which is what gets spoken, not because of its score. Nine versions were tried on older scenes; D, F and one unnumbered version also ran on the current development scenes. Scenes the models fail on are kept. **This is an energy study, so reasoning errors are results.** The FLUX prompt is a general template and has no wording specific to any scene.
+
+### D28. Controls
+
+Three extra requests per item, with ids above 16 so they cannot enter the factorial analysis:
+
+| Id | Copy of | Difference |
+|---|---|---|
+| 17 | condition 5 | Qwen hears the clip itself; no StresSLM |
+| 18 | condition 13 | the same, with the photo |
+| 19 | condition 1 | the stressed word and the scene are given in writing |
+
+17 and 18 show what the separate listener costs and gains. 19 shows whether the information, rather than the modality, is what helps.
+
+### D29. Energy per stage
+
+The GPU counter is also read at stage boundaries, giving `listener_Wh`, `qwen_Wh` and `flux_Wh`. `gpu_Wh` for the whole request stays the primary outcome. Stages add a GPU synchronization at each boundary, in every condition. The counter updates in steps, so very short stages are less certain.
+
+### D30. All models stay loaded
+
+Every condition runs with all three models on the GPU, so idle draw is the same everywhere. That needs an 80 GB card. Absolute Wh therefore includes the idle draw of a GPU holding models the request may not use.
+
+### D31. Safeguards
+
+Feasibility and formal runs require an A100 with at least 75 GB. After warm-up, a run stops before collecting anything if CodeCarbon and the GPU's own counter differ by more than 15% while idle. Smoke runs may leave models out (`--skip`) so the code can be tested on a Mac.
+
+### D32. Scoring (levels still open)
+
+`auto_answer` (correct, unknown, wrong) is an exact text match and only a first pass. `score_understanding`, `score_speech` and `score_image` are filled in after the run by the user, with GPT Astra 6.3 as a second judge whose reasoning is recorded. The levels must be fixed before formal collection.
+
+### D33. Grouped requests (2027-01-01)
+
+On the A100 the energy counter moves in steps of about 0.0045 Wh, seen in job 52407732 and as large as one condition-1 request. Short requests are therefore repeated back to back inside one window until it lasts about 3 s (`GROUP_SIZES` in `theatre/config.py`), and energy is reported per request. Requests in a group are identical, with the same seeds. `distinct_answers` records whether their answers really matched. The paper must say that short requests were measured in groups.
+
+### D34. First ARC run (job 52407732, 2026-12-31, development items)
+
+- 114/114 valid on an 80 GB A100 PCIe. The three models take 55.2 GB, idle draw is 73 W, and the whole job took about 7 minutes. The voice crash seen on the Mac did not occur.
+- `codecarbon=None` in that log was a reporting bug: CodeCarbon 3.3.3 lists its hardware only after its first window. Fixed.
+- CPU energy on that node is a load-based estimate, because its CPU counters are not readable. Use GPU energy.
+- The energy added by speech or image input depends on the reply: without them Qwen says only "unknown", which is quick to speak. Compare input costs with speech output off, or report reply length beside them.
+
+### D35. Scoring by part (agreed 2027-01-01)
+
+Replaces `score_understanding` in D32 with two questions: was the stressed part changed, and is the replacement really in the scene? See `SCORING.md`. **Chosen after seeing the development answers**, which the paper must disclose. In job 52407732: speech alone followed the stress in 5/6 items with no real alternative; any condition with the photo always swapped the person (3/6, 0/3 pairs) and always used a real alternative.
+
+### D36. Rerun with grouping, and card-to-card difference (job 52417235, 2027-01-01)
+
+All 114 answers matched the first run. Grouping cut the spread of condition 1 across items from about 25% to about 2%. Average energy of the longest conditions was 6-8% lower than in the first run, on a different node (mg6, before mg3), with run times within about 2%. Card and day cannot be separated with one run each.
+
+- **Rule:** all formal data comes from one job on one GPU. If the job has to be resumed on another GPU, report it.
+- The paper reports this difference, because it is larger than some of the effects.
+
+### D37. Formal items and repeats (agreed 2027-01-01)
+
+Five new scenes x 2 stresses = 10 items, each repeated 3 times: 30 blocks, 570 requests. Each repeat has a new order and seed, and all items run once before any repeats. Repeats are averaged within an item before items are compared, so 3 repeats never count as 3 items.
+
+- Scenes are in `theatre/formal_scenes.py`: no person or object from development, no alternative in red or blue (which Qwen tended to invent), and the original on the left or right in a mixed way.
+- Pictures: the lowest seed with the right contents, judged by eye, which was seed 0 for all five. One bag was changed from white to green because it was nearly invisible.
+- No formal scene is shown to any answering model before the formal run.
+
+### D38. Formal recordings and final scoring (2027-01-01)
+
+- 20 clips, one speaker, 10 lines x 2 takes. All were checked for file names, words, clipping and noise, using a speech-to-text model that is not part of the study. None was damaged, so **take 1 is used for all 10 items**.
+- **The user recorded them with noise cancellation**, so the gaps are digitally silent. The development clips have normal room noise. The paper must state this; results may not carry over to noisy rooms.
+- `SCORING.md` is final. It was agreed before any formal data was collected.

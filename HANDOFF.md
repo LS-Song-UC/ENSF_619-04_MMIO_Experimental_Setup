@@ -1,21 +1,78 @@
-# Handoff: 2026-12-29
+# Handoff: 2027-01-01
 
-Start here. `README.md` and `DECISIONS.md` still describe the **old** cube-and-cylinder task: use them for the energy pipeline, not for the current task. Replace this file once it is stale.
+`README.md` still describes the old cube task; the theatre task's rules are in `DECISIONS.md`, D24-D37.
 
 ## Where things stand
 
-The cube question was only a feasibility pilot. The real study moves to a **theatre task**: the words are always typed, but *which word the speaker stresses* changes the correct answer, and the photo shows the alternatives. We spent this session testing whether models can do it. No energy was measured, and nothing in `mmio/` changed.
+Two ARC feasibility runs are done (114/114 valid each) and the energy pipeline is ready. Findings so far are in `DECISIONS.md` D33-D36. In the development items, speech alone makes Qwen change the right part but invent the replacement; with the photo it always swaps the person, whatever was stressed.
 
-**Leading candidate, not yet agreed:** StresSLM hears the stress → passes the stressed word as text → Qwen2.5-Omni-7B combines it with the photo → FLUX.2 Klein draws the result. Each stage has worked separately. **The whole chain has never been run.**
+The 10 formal items are built (5 scenes x 2 stresses, recorded with noise cancellation) and the scoring is final (`SCORING.md`). No answering model has seen or heard them.
+
+**Next:**
+1. rsync as below, then on ARC: `sbatch --time=01:30:00 --export=ALL,PHASE=formal slurm/theatre.slurm` (570 requests, one job, one GPU).
+2. Copy `runs/theatre_formal` back to the Mac. Check energy validity first, then score with `SCORING.md`.
+3. Still to build: a scoring sheet that hides the condition number, and the judge step.
+
+## Submit on ARC
+
+**1. From this folder on the Mac**, copy the code and the voice clips (the clips are not in git, so a `git clone` alone is not enough):
+
+```bash
+rsync -av --exclude runs --exclude .venv --exclude __pycache__ --exclude seeded_pairs.csv ./ USER@arc.ucalgary.ca:mmio/
+```
+
+**2. On the ARC login node**, once. It makes its own Python 3.11 environment in `~/mmio-theatre-env`, leaves any existing one alone, downloads about 55 GB of models, and must end with `ok`:
+
+```bash
+cd ~/mmio && bash slurm/setup_arc.sh
+```
+
+**3. Submit, then watch:**
+
+```bash
+sbatch slurm/theatre.slurm
+squeue -u $USER
+tail -f slurm-mmio-theatre-*.out
+```
+
+This runs 6 development items x 19 requests = 114 requests, then writes `runs/theatre_feasibility/analysis/report.md`. If it stops or runs out of time, submit the same command again; finished requests are kept.
+
+**4. Check before trusting any number:**
+- the log says `nvml=True codecarbon=True`, and `nvml_over_cc` in the report is close to 1;
+- `not_in_stages_Wh` is small;
+- repeated conditions have a spread that is small next to the effects;
+- a few answers, voices and pictures look right.
+
+**Smoke tests on the Mac, 2026-12-30** (one item; the energy is only a code check):
+- Qwen + FLUX: 6/6 requests passed.
+- Qwen + StresSLM, both kept on the GPU: **crashed 2/2 times** during warm-up, when Qwen speaks (`probability tensor contains either inf, nan`). The two take 39.2 GB and this Mac's GPU limit is 40.2 GB.
+- The same run with StresSLM moved off the GPU between uses: 11/11 passed, including the request that had crashed. A related test also logged a GPU out-of-memory error, so the cause is taken to be the Mac's memory.
+- One loose end: Qwen's voice survived 17 GB of dummy data in StresSLM's place. **If the same error appears on the A100, it is a real bug**, so look there first. The job stops during warm-up, before collecting anything.
+
+## How it works
+
+One block is one item (scene + stressed word). Each block runs the 16 conditions plus 3 controls in random order: 17 and 18 let Qwen hear the clip directly, 19 gives the stress and scene in writing. The formal phase refuses to start until formal items exist.
+
+| Path | Contents |
+|---|---|
+| `theatre/config.py` | Frozen prompts, models, settings |
+| `theatre/pipeline.py` | One measured request, with energy per stage |
+| `run_theatre.py`, `analyze_theatre.py` | Collect; summarize |
+| `make_theatre_items.py`, `stimuli/theatre/` | Items, images, clips (clips gitignored) |
+| `slurm/`, `requirements-arc.txt`, `fetch_models.py` | Cluster setup, job, model download and check |
+| `probes/` | Earlier model tests |
 
 ## Agreed with the user
 
 - Theatre task, with speech deciding the answer. The intended meaning is never typed.
 - "More modalities give better answers" is a hypothesis that may fail, not a target.
 - Graded scoring instead of pass/fail. Levels are not final (see Open decisions).
+- **Paired scoring (2026-12-30):** each scene and line is used with both stresses, and credit is given only when both are right. Confident guesses score below "I can't tell".
 - Our condition numbers (1-16) stay. The user is the main rater, with GPT Astra 6.3 as an LLM judge whose reasoning is recorded. No other human raters.
 - The old paper is a skeleton to adapt later. The D22 bridge run is no longer needed; the old task can serve as a cluster smoke test.
 - Contribution as the user frames it: advice on using today's multimodal systems effectively and efficiently, even where the cues are artificial.
+
+- **Energy first (2026-12-30):** this is an energy study. Do not tune for success rate, which would make the pipeline cherry-picked. Qwen's reasoning errors are results to report.
 
 ## Test results
 
@@ -55,63 +112,47 @@ StresSLM named a stressed word in all 4 neutral clips, so it cannot report "no s
 
 **5. Spoken output (Qwen 3B), judged by the user:** the intended word was recognizable in 6/8 stressed clips, but only 1/8 sounded natural. The test was flawed: the stressed word was in capitals, which Qwen probably spelled out. Unresolved.
 
+**6. Full chain, 2026-12-30** (`probes/chain.py`; 3 new scenes, 6 lines, 2 takes; pictures judged by Claude)
+
+| Stage | Right |
+|---|---:|
+| StresSLM, ignoring "the" | 12/12 (9/12 if "the chef" counts as wrong) |
+| Qwen, corrected instruction | 10/12 |
+| FLUX, picture matches Qwen's instruction | 12/12 |
+| **Voice to correct picture** | **10/12** (7/12 if the three "the" clips count as failures) |
+
+- The "drop articles" rule was chosen after seeing StresSLM's output on these clips, before the chain ran.
+- Qwen's text input is the same for both takes, so 10/12 is really 5 of 6 distinct cases. The failure: "Give the chef the GREEN box" became "Give the pirate the green box".
+- **Qwen's default is to swap the person.** With the photo but no stressed word it did so 3/3 times, so person-stress items can be right without speech. Only colour-stress items show that speech helped.
+- With stress but no photo it was right by luck 0/6 times (5/8 with the old scenes), so the new alternatives work. It still said "unknown" 0/6 times; with neither input, 3/3.
+- Prompt D in `chain_prompt.py` was locked on the old scenes first. Asking for more lines made Qwen worse.
+
+**7. Qwen 7B's voice, 2026-12-30:** with a one-line reply (prompt F), the user heard all 6 clips word for word and rated each 5/5. The answers themselves were right in 4 of 6 cases and 1 of 3 pairs; both errors were colour stresses answered by swapping the person. Prompt history: 9 versions tried on the old scenes; D, F and one unnumbered one-line version run on the new scenes.
+
 ## Open decisions
 
-1. **Route.** StresSLM + natural stress (passes, but it is a chain of models) or one model + bell (simpler claim, has not passed). Claude leans towards StresSLM.
-2. **Line style.** Results favour the instruction style. The user has not chosen.
-3. **Spoken output.** Retest Qwen without capitals, or add a small local text-to-speech model with controllable stress. Cloud voices such as ElevenLabs cannot be metered.
-4. **Scoring levels.** Draft 0-4 for understanding, plus 0-2 each for speech and image. Confident guesses should score below "I can't tell".
-5. **Study size.** Draft: 10 items (5 scenes x 2 stresses) x 16 conditions = 160 trials, plus controls.
+1. **Alberta factor (D12).** Formal runs fall in 2027, when ECCC designates 346 g CO2e/kWh instead of 438. Decide which is primary.
 
-If StresSLM is used, its energy counts whenever speech input is on. We also need a control that gets the stressed word as text without the audio, because Qwen itself did not hear the stress.
+## Cluster facts
 
-## Next steps
+- `gpu-a100`: 5 nodes, 2 GPUs each. All 10 were busy in the user's snapshot, so expect a queue.
+- `mmg1` in `bigmem` has 40 GB A100s: too small, since the three models need roughly 55 GB. `mg1` is split: avoid it.
+- Use one GPU type for all formal runs.
 
-1. Settle decisions 1 and 2.
-2. Run the whole chain once: voice → StresSLM → Qwen → FLUX. This needs new recordings if the instruction style is chosen, since the current clips use the denial lines.
-3. Design scenes with unguessable alternatives, and get Qwen to say "unknown".
-4. Settle spoken output, then freeze scenes, rubric and judge prompt, keeping development items separate from formal ones.
-5. Update the pipeline: several items, graded scores, a longer answer limit (now 64 tokens), new models, Slurm. Log decisions in `DECISIONS.md`.
+## Local files
 
-## Cluster (UCalgary ARC)
-
-- Access works. A `bigmem` job got a whole A100 (40 GB, not split), and that node can reach the internet.
-- ARC's guide lists `gpu-a100` as 80 GB cards (not checked by us). All 10 were busy in the user's snapshot; the 4 GPUs on `mmg1` in `bigmem` were free.
-- StresSLM + Qwen 7B + FLUX need very roughly 55 GB if all stay loaded: too much for 40 GB, probably fine on 80 GB.
-- Avoid `mg1` for energy runs, because its GPU is split. Use one GPU type for all formal runs.
-- MFLUX runs FLUX here through Apple's MLX. The A100 needs another implementation, so recheck image quality there.
-- A Qwen3-Omni-30B test was planned and dropped. No job was written.
-- Offline nodes: load models by snapshot folder or pinned revision. `_resolve_revision` still calls the Hub.
-
-## Files
-
-| Path | Contents |
-|---|---|
-| `probes/` | All probe code, **not committed**. `theatre_items.py` holds the lines and correct answers |
-| `runs/theatre_probe/audio/` | The user's 12 voice clips. **Only copy; not backed up** |
-| `runs/theatre_probe/{hear,hear_7b,bell,stresslm,middle_7b,speak,draw,flux}/` | Results. `hear/` is the 3B model |
-| `runs/envs/{stress,flux}/` | Python 3.12 environments for StresSLM and FLUX (3.8 GB with cache) |
-
-`runs/` is gitignored and the GitHub repo is public. Keep the voice clips out of git unless the user decides to publish them.
-
-```bash
-Q=~/.cache/huggingface/hub/models--Qwen--Qwen2.5-Omni-7B/snapshots/ae9e1690543ffd5c0221dc27f79834d0294cba00
-export HF_HUB_OFFLINE=1
-.venv/bin/python probes/middle_probe.py --qwen $Q          # about 4 min
-runs/envs/stress/bin/python probes/stresslm_probe.py       # about 3 min
-runs/envs/flux/bin/python probes/flux_probe.py             # about 4 min
-```
-
-Each command overwrites its previous results. Run GPU tests one at a time; running them together was slower. Read the answers before trusting automatic scores: two scorers had bugs this session. Both are fixed and the saved results rescored.
+- `runs/theatre_probe/audio/`: the user's 12 original clips, backed up by the user. Results of the earlier tests are in the folders beside it.
+- `runs/envs/arc/`: Python 3.11 with the same package versions as the cluster. `stress/` and `flux/` are older probe environments.
+- `runs/` is gitignored and the GitHub repo is public. Keep the voice clips out of git unless the user decides to publish them.
+- Tests: `.venv/bin/python -m pytest tests -q`. Name the folder, or pytest also searches the environments.
 
 ## Repo state
 
 - PR #1 is merged into `main` on GitHub. Local `main` is 3 commits behind.
-- Still on branch `mac-pilot-explicit-prompt`. Uncommitted: `probes/` and this file.
-- All 19 tests pass and the old stimuli match their manifest.
+- Branch `mac-pilot-explicit-prompt` holds the theatre pipeline, committed and pushed, last on 2027-01-01. Not yet in `main`.
+- All 45 tests pass.
 
 ## Carried over from the old pilot
 
-- **Alberta factor (D12):** formal runs will now fall in 2027, when ECCC designates 346 g CO2e/kWh instead of 438. Decide which is primary.
 - The scoring of `runs/mac_pilot_v2` was never done and no longer matters.
 - Do not rebuild the old stimuli with `make_stimuli.py`: the image hash changes on this Mac.
