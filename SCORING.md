@@ -1,6 +1,6 @@
-# Scoring guide (partly agreed, see Status)
+# Scoring guide (final)
 
-Written on 2027-01-01, **after** seeing the development answers from ARC job 52407732. The paper must say so. It applies unchanged to the formal items, and must be final before they are collected.
+Written on 2027-01-01, **after** seeing the development answers from ARC job 52407732. The paper must say so. It applies unchanged to the formal items.
 
 Example item: *"Give the chef the green box"*, stress on **green**. The photo shows a chef, a pirate, a green box and a purple box. Correct: *"Give the chef the purple box."*
 
@@ -37,7 +37,7 @@ Speech and pictures are judged against what Qwen wrote, even when that was wrong
 2. The user scores everything without seeing the condition number.
 3. GPT Astra 6.3 scores the same answers separately and its reasoning is saved. Report agreement, and keep the user's score where they differ.
 
-## Judge prompt (draft, for A and B)
+## Judge prompt (for A and B)
 
 > A speaker said a line and stressed one word. The stressed word marks the part to change; it should be swapped for the other option in the scene, and everything else kept.
 > Line: {line} / Stressed word: {stressed} / People: {person} / Objects: {object} / Answer: {answer}
@@ -45,5 +45,4 @@ Speech and pictures are judged against what Qwen wrote, even when that was wrong
 
 ## Status
 
-- **Agreed by the user, 2027-01-01:** A and B replace the earlier 0-4 scale for understanding, and a dropped word ("the box") scores A = 0.
-- **Still draft:** the speech and picture scales, the +1/0/-1 number, and the judge prompt.
+**Final. Agreed by the user on 2027-01-01, before any formal data was collected.** A and B replace the earlier 0-4 scale for understanding, and a dropped word ("the box") scores A = 0. Any later change must be logged in `DECISIONS.md` and disclosed.

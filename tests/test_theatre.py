@@ -12,7 +12,8 @@ from theatre import analysis, records
 from theatre import config as cfg
 from theatre.items import grade_answer, score_parts
 
-ITEMS = json.loads(cfg.ITEMS_FILE.read_text())["items"]
+ALL_ITEMS = json.loads(cfg.ITEMS_FILE.read_text())["items"]
+ITEMS = [i for i in ALL_ITEMS if i["set"] == "dev"]
 IDLE = {"mean_gpu_W": 50.0, "gpu_Wh": 0.14, "nvml_gpu_Wh": 0.14}
 
 
@@ -22,8 +23,10 @@ def resolve(rid):
 
 
 def test_items_are_pairs_whose_targets_differ():
-    for scene in {i["scene"] for i in ITEMS}:
-        a, b = [i for i in ITEMS if i["scene"] == scene]
+    for scene in {i["scene"] for i in ALL_ITEMS}:
+        a, b = [i for i in ALL_ITEMS if i["scene"] == scene]
+        assert all(score_parts(i["target"], i) == {"auto_changed": "person" if i["stressed"] == i["person"][0] else "object",
+                   "auto_follows_stress": 1, "auto_real_alternative": 1} for i in (a, b))
         assert a["line"] == b["line"] and a["image"] == b["image"]
         assert a["target"] != b["target"] and a["stressed"] != b["stressed"]
 
@@ -33,6 +36,32 @@ def test_every_block_holds_all_requests_once():
     assert [b["item"] for b in plan["blocks"]] == [i["id"] for i in ITEMS]
     assert all(sorted(b["order"]) == list(range(1, 20)) for b in plan["blocks"])
     assert plan["blocks"] == run_theatre.make_plan(ITEMS, "feasibility")["blocks"]
+
+
+def test_formal_plan_repeats_every_item_with_new_seeds():
+    plan = run_theatre.make_plan(ITEMS, "formal")
+    ids = [i["id"] for i in ITEMS]
+    assert [b["item"] for b in plan["blocks"]] == ids * 3
+    assert len({b["block_seed"] for b in plan["blocks"]}) == len({tuple(b["order"]) for b in plan["blocks"]}) == 18
+
+
+def test_formal_scenes_follow_their_rules():
+    from theatre.formal_scenes import SCENES
+    used = json.dumps([[i["person"], i["object"]] for i in ITEMS if i["set"] == "dev"])
+    for s in SCENES.values():
+        noun = s["what"][0].split()[1]
+        assert not any(f'"{w}"' in used for w in s["who"]) and f' {noun}"' not in used
+        assert s["what"][1].split()[0] not in ("red", "blue")
+        assert all(f" {w}" in s["scene"] for w in (*s["who"], *s["what"]))
+
+
+def test_repeats_are_averaged_before_items_are_compared():
+    import pandas as pd
+    o = pd.DataFrame({"condition_id": 1, "item": list("aaabbb"), "block": [1, 3, 5, 2, 4, 6],
+                      "E_Wh": [1.0, 2.0, 3.0, 5.0, 6.0, 7.0]})
+    got = analysis.per_item(o)
+    assert got["E_Wh"].tolist() == [2.0, 6.0] and got["block"].tolist() == [1, 2]
+    assert analysis.repeat_sd(o) == pytest.approx(1.0)
 
 
 @pytest.mark.parametrize("answer, grade", [

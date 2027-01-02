@@ -1,16 +1,17 @@
 # Handoff: 2027-01-01
 
-`README.md` still describes the old cube task; the theatre task's rules are in `DECISIONS.md`, D24-D35.
+`README.md` still describes the old cube task; the theatre task's rules are in `DECISIONS.md`, D24-D37.
 
-## First ARC run: done (job 52407732, 2026-12-31)
+## Where things stand
 
-114/114 requests valid. Energy readings are usable. Main pattern in the answers (6 development items, so only a pattern): speech alone makes Qwen change the right part but invent the replacement; with the photo it uses a real replacement but always swaps the person, whatever was stressed. Details in `DECISIONS.md` D33-D35.
+Two ARC feasibility runs are done (114/114 valid each) and the energy pipeline is ready. Findings so far are in `DECISIONS.md` D33-D36. In the development items, speech alone makes Qwen change the right part but invent the replacement; with the photo it always swaps the person, whatever was stressed.
 
-Since then: short requests are measured in groups, the meter label is fixed, and answers are scored by part. Smoke-tested on the Mac; **not yet run on ARC**.
+The 10 formal items are built (5 scenes x 2 stresses, recorded with noise cancellation) and the scoring is final (`SCORING.md`). No answering model has seen or heard them.
 
-**Next:** rerun on ARC to check grouping; settle the remaining drafts in `SCORING.md`; then decide repeats and make the formal items (balanced between person and colour stresses).
-
-Settings changed, so the rerun needs a new folder: `sbatch --export=ALL,RUN_DIR=runs/theatre_feasibility2 slurm/theatre.slurm`, after repeating the rsync below.
+**Next:**
+1. rsync as below, then on ARC: `sbatch --time=01:30:00 --export=ALL,PHASE=formal slurm/theatre.slurm` (570 requests, one job, one GPU).
+2. Copy `runs/theatre_formal` back to the Mac. Check energy validity first, then score with `SCORING.md`.
+3. Still to build: a scoring sheet that hides the condition number, and the judge step.
 
 ## Submit on ARC
 
@@ -130,10 +131,7 @@ StresSLM named a stressed word in all 4 neutral clips, so it cannot report "no s
 
 ## Open decisions
 
-1. **Scoring.** The two-part answer score is agreed. The speech and picture scales and the judge prompt in `SCORING.md` are still drafts; fix them before formal collection.
-2. **Formal items.** Draft: 5 new scenes x 2 stresses. They need new recordings and pictures, with alternatives nobody can guess. The development items must not be reused.
-3. **Repeats.** Items replace repeated blocks. Decide after feasibility whether each item also needs repeats.
-4. **Alberta factor (D12).** Formal runs fall in 2027, when ECCC designates 346 g CO2e/kWh instead of 438. Decide which is primary.
+1. **Alberta factor (D12).** Formal runs fall in 2027, when ECCC designates 346 g CO2e/kWh instead of 438. Decide which is primary.
 
 ## Cluster facts
 
@@ -152,7 +150,7 @@ StresSLM named a stressed word in all 4 neutral clips, so it cannot report "no s
 
 - PR #1 is merged into `main` on GitHub. Local `main` is 3 commits behind.
 - Branch `mac-pilot-explicit-prompt` holds the theatre pipeline, committed and pushed, last on 2027-01-01. Not yet in `main`.
-- All 42 tests pass.
+- All 45 tests pass.
 
 ## Carried over from the old pilot
 

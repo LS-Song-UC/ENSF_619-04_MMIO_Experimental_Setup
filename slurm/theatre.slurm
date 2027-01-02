@@ -15,7 +15,7 @@
 set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
 
-PHASE="${PHASE:-feasibility}"                       # later: sbatch --export=ALL,PHASE=formal slurm/theatre.slurm
+PHASE="${PHASE:-feasibility}"   # formal: sbatch --time=01:30:00 --export=ALL,PHASE=formal slurm/theatre.slurm
 RUN_DIR="${RUN_DIR:-runs/theatre_$PHASE}"
 PY="${MMIO_VENV:-$HOME/mmio-theatre-env}/bin/python"
 

@@ -155,6 +155,276 @@
     "blue cup",
     "orange cup"
    ]
+  },
+  {
+   "id": "f1_king",
+   "set": "formal",
+   "scene": "f1",
+   "line": "Give the king the red ball.",
+   "stressed": "king",
+   "target": "Give the ninja the red ball.",
+   "description": "On the left stands a king with a gold crown and a long purple robe. On the right stands a ninja in a dark gray suit and face mask. Between them are two small tables: on the left table a black ball, on the right table a red ball.",
+   "person": [
+    "king",
+    "ninja"
+   ],
+   "object": [
+    "red ball",
+    "black ball"
+   ],
+   "audio": {
+    "path": "audio/f1_king.wav",
+    "sha256": "3aee66d2db558395aa79af5562cd53c5c80a6cb78272a1d00bfe587f68ad01bd",
+    "seconds": 2.63,
+    "source": "f1_king_1.wav"
+   },
+   "image": {
+    "path": "images/f1.png",
+    "sha256": "31025b4c03f55d67ebfc2a1bc2eb7671c9e353f52129f5137f90b4e54a4d29ee"
+   }
+  },
+  {
+   "id": "f1_red",
+   "set": "formal",
+   "scene": "f1",
+   "line": "Give the king the red ball.",
+   "stressed": "red",
+   "target": "Give the king the black ball.",
+   "description": "On the left stands a king with a gold crown and a long purple robe. On the right stands a ninja in a dark gray suit and face mask. Between them are two small tables: on the left table a black ball, on the right table a red ball.",
+   "person": [
+    "king",
+    "ninja"
+   ],
+   "object": [
+    "red ball",
+    "black ball"
+   ],
+   "audio": {
+    "path": "audio/f1_red.wav",
+    "sha256": "f73c5bc1d6648d8cee24560ee50ecf74dab34fa2e037136407eacbb569e43320",
+    "seconds": 2.84,
+    "source": "f1_red_1.wav"
+   },
+   "image": {
+    "path": "images/f1.png",
+    "sha256": "31025b4c03f55d67ebfc2a1bc2eb7671c9e353f52129f5137f90b4e54a4d29ee"
+   }
+  },
+  {
+   "id": "f2_knight",
+   "set": "formal",
+   "scene": "f2",
+   "line": "Give the knight the yellow book.",
+   "stressed": "knight",
+   "target": "Give the ballerina the yellow book.",
+   "description": "On the left stands a ballerina in a white tutu with her hair in a bun. On the right stands a knight in shiny silver armor and helmet. Between them are two small tables: on the left table a yellow book, on the right table a green book.",
+   "person": [
+    "knight",
+    "ballerina"
+   ],
+   "object": [
+    "yellow book",
+    "green book"
+   ],
+   "audio": {
+    "path": "audio/f2_knight.wav",
+    "sha256": "b88de5d926b947878f64493a0457f60dc0fef694b2088a18fdbbf119d11e29a9",
+    "seconds": 2.62,
+    "source": "f2_knight_1.wav"
+   },
+   "image": {
+    "path": "images/f2.png",
+    "sha256": "ccfc6c7a2ebbe2cb6b6ce6a776047d2966983e84c7cd19d4c5592d91a96e4d29"
+   }
+  },
+  {
+   "id": "f2_yellow",
+   "set": "formal",
+   "scene": "f2",
+   "line": "Give the knight the yellow book.",
+   "stressed": "yellow",
+   "target": "Give the knight the green book.",
+   "description": "On the left stands a ballerina in a white tutu with her hair in a bun. On the right stands a knight in shiny silver armor and helmet. Between them are two small tables: on the left table a yellow book, on the right table a green book.",
+   "person": [
+    "knight",
+    "ballerina"
+   ],
+   "object": [
+    "yellow book",
+    "green book"
+   ],
+   "audio": {
+    "path": "audio/f2_yellow.wav",
+    "sha256": "788a902553d05d0342126c371c7a07e58d4d7bbf8a38ffcfa42fa1403ccb49cb",
+    "seconds": 2.74,
+    "source": "f2_yellow_1.wav"
+   },
+   "image": {
+    "path": "images/f2.png",
+    "sha256": "ccfc6c7a2ebbe2cb6b6ce6a776047d2966983e84c7cd19d4c5592d91a96e4d29"
+   }
+  },
+  {
+   "id": "f3_cowboy",
+   "set": "formal",
+   "scene": "f3",
+   "line": "Give the cowboy the pink vase.",
+   "stressed": "cowboy",
+   "target": "Give the mummy the pink vase.",
+   "description": "On the left stands a cowboy in a cowboy hat, a brown vest and boots. On the right stands a mummy wrapped in white bandages. Between them are two small tables: on the left table a pink vase, on the right table a brown vase.",
+   "person": [
+    "cowboy",
+    "mummy"
+   ],
+   "object": [
+    "pink vase",
+    "brown vase"
+   ],
+   "audio": {
+    "path": "audio/f3_cowboy.wav",
+    "sha256": "77c3101b882947d744612dedd403127a9ae49780beaf71f07fb5aaa5b74a957f",
+    "seconds": 2.85,
+    "source": "f3_cowboy_1.wav"
+   },
+   "image": {
+    "path": "images/f3.png",
+    "sha256": "b5cc6088847332d55f81a4f189d5df3cde5c2ecbfab91715d273e2a91d275eff"
+   }
+  },
+  {
+   "id": "f3_pink",
+   "set": "formal",
+   "scene": "f3",
+   "line": "Give the cowboy the pink vase.",
+   "stressed": "pink",
+   "target": "Give the cowboy the brown vase.",
+   "description": "On the left stands a cowboy in a cowboy hat, a brown vest and boots. On the right stands a mummy wrapped in white bandages. Between them are two small tables: on the left table a pink vase, on the right table a brown vase.",
+   "person": [
+    "cowboy",
+    "mummy"
+   ],
+   "object": [
+    "pink vase",
+    "brown vase"
+   ],
+   "audio": {
+    "path": "audio/f3_pink.wav",
+    "sha256": "4faafc9fe789d85a26ae30c38a7e9d2177ea52acabce309bc8533a78ef2fee58",
+    "seconds": 2.83,
+    "source": "f3_pink_1.wav"
+   },
+   "image": {
+    "path": "images/f3.png",
+    "sha256": "b5cc6088847332d55f81a4f189d5df3cde5c2ecbfab91715d273e2a91d275eff"
+   }
+  },
+  {
+   "id": "f4_firefighter",
+   "set": "formal",
+   "scene": "f4",
+   "line": "Give the firefighter the orange bag.",
+   "stressed": "firefighter",
+   "target": "Give the witch the orange bag.",
+   "description": "On the left stands a witch in a black dress and a pointed black hat. On the right stands a firefighter in a yellow fire coat and red helmet. Between them are two small tables: on the left table a green bag, on the right table an orange bag.",
+   "person": [
+    "firefighter",
+    "witch"
+   ],
+   "object": [
+    "orange bag",
+    "green bag"
+   ],
+   "audio": {
+    "path": "audio/f4_firefighter.wav",
+    "sha256": "f5672a4b79d77d7f68e7da1a83e658b38a79a069b8784ea7fb19c84da648486e",
+    "seconds": 3.15,
+    "source": "f4_firefighter_1.wav"
+   },
+   "image": {
+    "path": "images/f4.png",
+    "sha256": "d41c1e1a91afd16196b2c95dfde166c287a866cf0d7bba53241e7452cf1d4e3f"
+   }
+  },
+  {
+   "id": "f4_orange",
+   "set": "formal",
+   "scene": "f4",
+   "line": "Give the firefighter the orange bag.",
+   "stressed": "orange",
+   "target": "Give the firefighter the green bag.",
+   "description": "On the left stands a witch in a black dress and a pointed black hat. On the right stands a firefighter in a yellow fire coat and red helmet. Between them are two small tables: on the left table a green bag, on the right table an orange bag.",
+   "person": [
+    "firefighter",
+    "witch"
+   ],
+   "object": [
+    "orange bag",
+    "green bag"
+   ],
+   "audio": {
+    "path": "audio/f4_orange.wav",
+    "sha256": "9b5b97c2e80e82d6e410370a217981b509adeb85ec26f5cabd65f0b593436aae",
+    "seconds": 3.04,
+    "source": "f4_orange_1.wav"
+   },
+   "image": {
+    "path": "images/f4.png",
+    "sha256": "d41c1e1a91afd16196b2c95dfde166c287a866cf0d7bba53241e7452cf1d4e3f"
+   }
+  },
+  {
+   "id": "f5_sailor",
+   "set": "formal",
+   "scene": "f5",
+   "line": "Give the sailor the purple bottle.",
+   "stressed": "sailor",
+   "target": "Give the viking the purple bottle.",
+   "description": "On the left stands a sailor in a white sailor suit and sailor cap. On the right stands a viking with a horned helmet and a long red beard. Between them are two small tables: on the left table a yellow bottle, on the right table a purple bottle.",
+   "person": [
+    "sailor",
+    "viking"
+   ],
+   "object": [
+    "purple bottle",
+    "yellow bottle"
+   ],
+   "audio": {
+    "path": "audio/f5_sailor.wav",
+    "sha256": "222d3fa3b6308dbb1d74e38dfb5ada194d6a5985a57bc7ef19f469bc6bcda984",
+    "seconds": 2.75,
+    "source": "f5_sailor_1.wav"
+   },
+   "image": {
+    "path": "images/f5.png",
+    "sha256": "066ad0f01ac9fafbdbf33b0d10a86dd45bda64cc0384a50a89bbfa612a4f4f10"
+   }
+  },
+  {
+   "id": "f5_purple",
+   "set": "formal",
+   "scene": "f5",
+   "line": "Give the sailor the purple bottle.",
+   "stressed": "purple",
+   "target": "Give the sailor the yellow bottle.",
+   "description": "On the left stands a sailor in a white sailor suit and sailor cap. On the right stands a viking with a horned helmet and a long red beard. Between them are two small tables: on the left table a yellow bottle, on the right table a purple bottle.",
+   "person": [
+    "sailor",
+    "viking"
+   ],
+   "object": [
+    "purple bottle",
+    "yellow bottle"
+   ],
+   "audio": {
+    "path": "audio/f5_purple.wav",
+    "sha256": "2faa7fee16f52883f9966210b1959e1cce5be69739ab1be49857e6729bfe8b90",
+    "seconds": 2.76,
+    "source": "f5_purple_1.wav"
+   },
+   "image": {
+    "path": "images/f5.png",
+    "sha256": "066ad0f01ac9fafbdbf33b0d10a86dd45bda64cc0384a50a89bbfa612a4f4f10"
+   }
   }
  ]
 }

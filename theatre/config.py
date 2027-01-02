@@ -59,6 +59,10 @@ REQUEST_IDS = tuple(range(1, 17)) + tuple(CONTROLS)
 # condition-1 request uses, so short requests repeat until a window lasts about 3 s (times from job 52407732).
 GROUP_SIZES = {1: 34, 2: 2, 3: 4, 4: 2, 5: 8, 7: 3, 9: 6, 11: 3, 13: 4, 15: 3, 17: 12, 18: 5, 19: 15}  # others: 1
 
+# Repeats of every item. Each repeat is its own block with a new order and a new seed, and all items run once before
+# any item repeats, so slow drifts do not line up with items.
+N_REPEATS = {"formal": 3, "feasibility": 1, "smoke": 1}
+
 ORDER_SEED, GENERATION_SEED = 61911, 61912
 SEED_STAGES = {"qwen": 0, "flux": 1}
 GPU_NAME, MIN_GPU_BYTES = "A100", 75e9  # all three models stay loaded: needs the 80 GB card

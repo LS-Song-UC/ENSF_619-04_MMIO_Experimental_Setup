@@ -1,10 +1,10 @@
-"""Theatre-task energy runs: one block per item, 16 conditions + 3 controls in random order, resumable.
+"""Theatre-task energy runs: one block per item and repeat, 16 conditions + 3 controls in random order, resumable.
 
     python run_theatre.py --phase feasibility --run-dir runs/theatre_feasibility --dry-run
     python run_theatre.py --phase feasibility --run-dir runs/theatre_feasibility
 
 feasibility  development items on the target GPU; checks the energy readings
-formal       the formal items (none exist yet, so this refuses to start)
+formal       the formal items, three repeats each, in one job on one GPU
 smoke        development items on any GPU; --skip leaves models out so a Mac can test the code
 
 Rerun the same command to continue after a stop: finished requests are kept, failed ones retried.
@@ -29,10 +29,10 @@ METER_TOLERANCE = 0.15
 def make_plan(items, phase, requests=cfg.REQUEST_IDS) -> dict:
     order_rng, seed_rng = random.Random(cfg.ORDER_SEED), random.Random(cfg.GENERATION_SEED)
     blocks = []
-    for b, it in enumerate(items, 1):
+    for b, (rep, it) in enumerate(((r, i) for r in range(1, cfg.N_REPEATS[phase] + 1) for i in items), 1):
         order = list(requests)
         order_rng.shuffle(order)
-        blocks.append({"block": b, "item": it["id"], "block_seed": seed_rng.randrange(2**31), "order": order})
+        blocks.append({"block": b, "item": it["id"], "repeat": rep, "block_seed": seed_rng.randrange(2**31), "order": order})
     return {"created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "phase": phase,
             "n_blocks": len(blocks), "order_seed": cfg.ORDER_SEED, "generation_seed": cfg.GENERATION_SEED,
             "group_size": 1, "config_fingerprint": records.fingerprint(items), "software": None, "blocks": blocks}
@@ -84,6 +84,7 @@ def main() -> int:
     if plan["config_fingerprint"] != records.fingerprint(items):
         sys.exit("Settings or stimuli changed since this plan was made. Use a new --run-dir.")
     item_of = {b["block"]: by_id[b["item"]] for b in plan["blocks"]}
+    repeat_of = {b["block"]: b.get("repeat", 1) for b in plan["blocks"]}
 
     def states():
         return sch.slot_states(plan, sch.load_rows(a.run_dir, a.phase), shared.MAX_RETRIES)
@@ -127,7 +128,7 @@ def main() -> int:
             while True:
                 r = s.run_request(item_of[slot.block], slot.condition_id, phase=a.phase, block=slot.block,
                                   position=slot.position, block_seed=slot.block_seed, order_seed=plan["order_seed"],
-                                  retry_of=retry_of)
+                                  retry_of=retry_of, repeat=repeat_of[slot.block])
                 tries += 1
                 ok = sch.is_success(r)
                 mode, cond = resolve(slot.condition_id)

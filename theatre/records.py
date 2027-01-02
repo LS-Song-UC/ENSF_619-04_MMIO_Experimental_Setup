@@ -11,7 +11,7 @@ from .items import grade_answer, score_parts
 
 FIELDS = [
     "phase", "session_id", "attempt_id", "retry_of", "block", "position", "group_size", "condition_id", "mode",
-    "speech_in", "image_in", "speech_out", "image_out", "item", "scene", "stressed", "target",
+    "speech_in", "image_in", "speech_out", "image_out", "item", "repeat", "scene", "stressed", "target",
     "order_seed", "block_seed", "status", "error_stage", "error", "telemetry_valid",
     # energy (Wh) and time: whole request, then per stage
     "elapsed_s", "gpu_Wh", "mean_gpu_W", "cpu_Wh", "ram_Wh", "combined_Wh", "nvml_gpu_Wh", "cc_duration_s",

@@ -256,7 +256,8 @@ class Session:
         self.save_manifest()
         return d
 
-    def run_request(self, item, request_id, *, phase, block, position, block_seed, order_seed, retry_of=None) -> dict:
+    def run_request(self, item, request_id, *, phase, block, position, block_seed, order_seed, retry_of=None,
+                    repeat=1) -> dict:
         mode, cond = resolve(request_id)
         self.n += 1
         attempt = f"{self.session_id}-a{self.n:03d}"
@@ -298,7 +299,7 @@ class Session:
         row = {
             "phase": phase, "session_id": self.session_id, "attempt_id": attempt, "retry_of": retry_of,
             "block": block, "position": position, "group_size": group, "condition_id": request_id, "mode": mode,
-            **cond.flags(), "item": item["id"], "scene": item["scene"], "stressed": item["stressed"],
+            **cond.flags(), "item": item["id"], "repeat": repeat, "scene": item["scene"], "stressed": item["stressed"],
             "target": item["target"], "order_seed": order_seed, "block_seed": block_seed,
             "status": "interrupted" if interrupted else "error" if err else "ok",
             "error_stage": err.stage if err else None,

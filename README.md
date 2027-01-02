@@ -1,6 +1,6 @@
 # Multimodal I/O energy benchmark (ENSF 619)
 
-> **The study has moved to a theatre task** (`theatre/`, `run_theatre.py`, `slurm/`). See `HANDOFF.md` for how to run it and `DECISIONS.md` D24-D35 for its design. The rest of this page describes the earlier cube-and-cylinder pilot.
+> **The study has moved to a theatre task** (`theatre/`, `run_theatre.py`, `slurm/`). See `HANDOFF.md` for how to run it and `DECISIONS.md` D24-D37 for its design. The rest of this page describes the earlier cube-and-cylinder pilot.
 
 This repository measures gross GPU energy (Wh) per request for one fixed question, answered with every combination of four optional modalities:
 

@@ -298,3 +298,24 @@ On the A100 the energy counter moves in steps of about 0.0045 Wh, seen in job 52
 ### D35. Scoring by part (agreed 2027-01-01)
 
 Replaces `score_understanding` in D32 with two questions: was the stressed part changed, and is the replacement really in the scene? See `SCORING.md`. **Chosen after seeing the development answers**, which the paper must disclose. In job 52407732: speech alone followed the stress in 5/6 items with no real alternative; any condition with the photo always swapped the person (3/6, 0/3 pairs) and always used a real alternative.
+
+### D36. Rerun with grouping, and card-to-card difference (job 52417235, 2027-01-01)
+
+All 114 answers matched the first run. Grouping cut the spread of condition 1 across items from about 25% to about 2%. Average energy of the longest conditions was 6-8% lower than in the first run, on a different node (mg6, before mg3), with run times within about 2%. Card and day cannot be separated with one run each.
+
+- **Rule:** all formal data comes from one job on one GPU. If the job has to be resumed on another GPU, report it.
+- The paper reports this difference, because it is larger than some of the effects.
+
+### D37. Formal items and repeats (agreed 2027-01-01)
+
+Five new scenes x 2 stresses = 10 items, each repeated 3 times: 30 blocks, 570 requests. Each repeat has a new order and seed, and all items run once before any repeats. Repeats are averaged within an item before items are compared, so 3 repeats never count as 3 items.
+
+- Scenes are in `theatre/formal_scenes.py`: no person or object from development, no alternative in red or blue (which Qwen tended to invent), and the original on the left or right in a mixed way.
+- Pictures: the lowest seed with the right contents, judged by eye, which was seed 0 for all five. One bag was changed from white to green because it was nearly invisible.
+- No formal scene is shown to any answering model before the formal run.
+
+### D38. Formal recordings and final scoring (2027-01-01)
+
+- 20 clips, one speaker, 10 lines x 2 takes. All were checked for file names, words, clipping and noise, using a speech-to-text model that is not part of the study. None was damaged, so **take 1 is used for all 10 items**.
+- **The user recorded them with noise cancellation**, so the gaps are digitally silent. The development clips have normal room noise. The paper must state this; results may not carry over to noisy rooms.
+- `SCORING.md` is final. It was agreed before any formal data was collected.

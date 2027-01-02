@@ -1,7 +1,7 @@
 """Tables, figures and report for theatre-task records. Reuses the paired factorial analysis of mmio.analysis.
 
 Conditions 1-16 are the factorial. Requests 17-19 are controls and appear only in their own comparisons.
-One block is one item, so the spread over blocks mixes item differences with run-to-run noise.
+One block is one item in one repeat. Repeats of an item are averaged first, so effects and their spread are over items.
 """
 from __future__ import annotations
 
@@ -44,6 +44,20 @@ def load(root: Path, phase: str | None = None) -> pd.DataFrame:
     return df
 
 
+def per_item(obs: pd.DataFrame) -> pd.DataFrame:
+    """One row per request id and item: energy averaged over repeats, with the item number in `block`."""
+    o = obs.groupby(["condition_id", "item"], as_index=False).agg({"E_Wh": "mean", "block": "min"})
+    first = o.groupby("item")["block"].min().sort_values()
+    return o.assign(block=o["item"].map({item: n for n, item in enumerate(first.index, 1)}))
+
+
+def repeat_sd(o: pd.DataFrame) -> float:
+    """Typical spread between repeats of the same item (pooled); blank without repeats."""
+    g = o.groupby("item")["E_Wh"]
+    df = (g.count() - 1).sum()
+    return np.sqrt(((g.count() - 1) * g.var().fillna(0)).sum() / df) if df else np.nan
+
+
 def pairs_right(o: pd.DataFrame) -> tuple:
     """(scenes with both stresses right, scenes with both stresses run). Same line and photo, so a fixed guess gets 0."""
     g = o.groupby("scene")["auto_answer"]
@@ -67,7 +81,8 @@ def summarize(obs: pd.DataFrame) -> pd.DataFrame:
         rows.append({
             "request_id": int(rid), "mode": o["mode"].iloc[0],
             "enabled": "+".join(f for f in FLAG_NAMES if o[f].iloc[0] == 1) or "typed only", "n": len(o), "group": int(g.iloc[0]),
-            "mean_Wh": e.mean(), "sd_Wh": e.std(ddof=1), "mean_s": (o["elapsed_s"] / g).mean(),
+            "mean_Wh": e.mean(),
+            "sd_items_Wh": o.groupby("item")["E_Wh"].mean().std(), "sd_repeats_Wh": repeat_sd(o), "mean_s": (o["elapsed_s"] / g).mean(),
             **{s: stages[s].mean() for s in STAGES},
             "not_in_stages_Wh": (e - stages.sum(axis=1)).mean(),
             "nvml_over_cc": (o["nvml_gpu_Wh"] / o["gpu_Wh"]).mean(),
@@ -96,10 +111,11 @@ def run(root: Path, out: Path, phase: str | None = None) -> pd.DataFrame:
     phase, obs = df.attrs["phase"], base.observations(df)
     if obs.empty:
         raise SystemExit("no completed request has a valid energy reading")
-    main = obs[obs["condition_id"] <= 16]
+    items = per_item(obs)
+    main = items[items["condition_id"] <= 16]
     out.mkdir(parents=True, exist_ok=True)
     summary, pairs = summarize(obs), base.paired_differences(main)
-    tables = {"requests": summary, "controls": compare_controls(obs)}
+    tables = {"requests": summary, "controls": compare_controls(items)}
     base._style()
     figs = {}
     if set(main["condition_id"]) == {c.id for c in ALL_CONDITIONS}:
@@ -118,7 +134,7 @@ def run(root: Path, out: Path, phase: str | None = None) -> pd.DataFrame:
         text.append(f"> **{phase.upper()} DATA, NOT RESULTS.** These items were used to develop the prompts.")
     text.append("Attempts: " + ", ".join(f"{k}={v}" for k, v in base.attempt_accounting(df).items()))
     text.append("Answer columns are an automatic first pass, not the final scores (see SCORING.md). "
-                "Blocks are items, so SDs include differences between items.")
+                "Effects are averaged within each item first; blocks in the tables below are items.")
     for name, t in tables.items():
         if not t.empty:
             t.to_csv(out / f"{name}.csv", index=False)
